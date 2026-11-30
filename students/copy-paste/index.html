@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Copy-Paste Carnival 🎪 — Select, Copy, Paste &amp; Style!</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light;
+    --teal-900:#0d3841; --teal-800:#124f59; --teal-700:#1b6b78; --teal-600:#227d8b; --teal-100:#e3eef0;
+    --gold-600:#e2941a; --gold-500:#f5a623; --gold-400:#ffc65c; --gold-100:#fdf1dc;
+    --cream:#faf8f3; --ink-900:#1c2626; --ink-500:#5f6f70; --white:#ffffff;
+    --bg-tint-gold: rgba(245,166,35,.10); --bg-tint-teal: rgba(27,107,120,.10); --border-card: rgba(13,56,65,.08);
+    --fun-red:#f2555a; --fun-orange:#ff9f45; --fun-green:#4fc98a; --fun-blue:#4aa8e0; --fun-purple:#a679e0; --fun-pink:#ff8fc0;
+    --grass:var(--fun-green); --grass-dark:#399c6c; --sun:var(--gold-500); --sun-dark:var(--gold-600);
+    --berry:var(--fun-red); --berry-dark:#d1454a; --plum:var(--ink-900); --ink-soft:var(--ink-500);
+    --stone-locked: var(--teal-100); --stone-locked-ink: var(--ink-500); --purple: var(--fun-purple);
+    --panel-tint: var(--bg-tint-teal); --bubble-tint: var(--bg-tint-gold);
+    --input-bg: color-mix(in srgb, var(--white) 97%, var(--ink-900) 3%);
+    --input-border: color-mix(in srgb, var(--ink-900) 16%, transparent);
+    --cloud-tint: rgba(255,255,255,.85);
+    --overlay-tint: color-mix(in srgb, var(--teal-900) 55%, transparent);
+    --overlay-tint-strong: color-mix(in srgb, var(--teal-900) 62%, transparent);
+    --edge-shadow: rgba(13,56,65,.14); --edge-shadow-soft: rgba(13,56,65,.08);
+    --select-glow: rgba(74,168,224,.35);
+    --r-lg:26px; --r-md:18px; --r-sm:14px; --ease:cubic-bezier(.22,1,.36,1);
+    --font-display:'Fraunces',Georgia,serif; --font-body:'Manrope',system-ui,sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      color-scheme: dark;
+      --teal-900:#092227; --teal-800:#8fe1ec; --teal-700:#5fd0de; --teal-600:#7fdbe6; --teal-100:#173338;
+      --gold-600:#ffb648; --gold-500:#ffc65c; --gold-400:#ffd685; --gold-100:#2b2110;
+      --cream:#0d1517; --ink-900:#eef3f2; --ink-500:#a4b6b7; --white:#182425;
+      --bg-tint-gold: rgba(255,182,72,.08); --bg-tint-teal: rgba(95,208,222,.12); --border-card: rgba(255,255,255,.10);
+      --grass-dark:#2c8f60; --berry-dark:#c23b41;
+      --input-bg: color-mix(in srgb, var(--white) 90%, black 10%);
+      --input-border: color-mix(in srgb, var(--white) 22%, transparent);
+      --cloud-tint: rgba(255,255,255,.14);
+      --edge-shadow: rgba(0,0,0,.5); --edge-shadow-soft: rgba(0,0,0,.35);
+      --select-glow: rgba(95,208,222,.35);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --teal-900:#092227; --teal-800:#8fe1ec; --teal-700:#5fd0de; --teal-600:#7fdbe6; --teal-100:#173338;
+    --gold-600:#ffb648; --gold-500:#ffc65c; --gold-400:#ffd685; --gold-100:#2b2110;
+    --cream:#0d1517; --ink-900:#eef3f2; --ink-500:#a4b6b7; --white:#182425;
+    --bg-tint-gold: rgba(255,182,72,.08); --bg-tint-teal: rgba(95,208,222,.12); --border-card: rgba(255,255,255,.10);
+    --grass-dark:#2c8f60; --berry-dark:#c23b41;
+    --input-bg: color-mix(in srgb, var(--white) 90%, black 10%);
+    --input-border: color-mix(in srgb, var(--white) 22%, transparent);
+    --cloud-tint: rgba(255,255,255,.14);
+    --edge-shadow: rgba(0,0,0,.5); --edge-shadow-soft: rgba(0,0,0,.35);
+    --select-glow: rgba(95,208,222,.35);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-padding-top:env(safe-area-inset-top,0px);}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    min-height:100%;
+    font-family:var(--font-body); color:var(--plum);
+    background:linear-gradient(180deg,var(--bg-tint-teal) 0%, var(--cream) 55%, var(--bg-tint-gold) 100%);
+    overflow-x:hidden; position:relative; transition:background .3s var(--ease), color .3s var(--ease);
+    padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  .sky-decor{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+  .sun-decor{position:absolute;top:-40px;right:6%;width:110px;height:110px;border-radius:50%;
+    background:radial-gradient(circle at 35% 35%, var(--gold-400), var(--sun) 70%);
+    box-shadow:0 0 50px 18px rgba(245,166,35,.3); animation:pulse 4s ease-in-out infinite;}
+  .cloud{position:absolute;background:var(--cloud-tint);border-radius:50px;}
+  .cloud::before,.cloud::after{content:"";position:absolute;background:var(--cloud-tint);border-radius:50%;}
+  .cloud1{width:100px;height:32px;top:10%;left:6%;animation:drift 32s linear infinite;}
+  .cloud1::before{width:48px;height:48px;top:-22px;left:10px;} .cloud1::after{width:36px;height:36px;top:-16px;left:48px;}
+  .cloud2{width:80px;height:26px;top:20%;left:72%;animation:drift 24s linear infinite reverse;}
+  .cloud2::before{width:38px;height:38px;top:-18px;left:8px;} .cloud2::after{width:28px;height:28px;top:-12px;left:38px;}
+  @keyframes drift{from{transform:translateX(-10vw);}to{transform:translateX(110vw);}}
+  @keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg);}50%{transform:translateY(-6px) rotate(3deg);}}
+  @keyframes jump{0%,100%{transform:translateY(0) rotate(0);}30%{transform:translateY(-16px) rotate(-8deg);}60%{transform:translateY(0) rotate(6deg);}}
+
+  .top-bar{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;gap:10px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--font-display);font-weight:700;font-size:clamp(18px,3vw,26px);}
+  .brand .mascot-mini{font-size:1.3em;animation:bob 2.4s ease-in-out infinite;display:inline-block;}
+  .top-right{display:flex;align-items:center;gap:8px;}
+  .stars-counter{display:flex;align-items:center;gap:6px;background:var(--white);border:3px solid var(--sun);border-radius:999px;padding:7px 14px;font-weight:800;font-size:17px;box-shadow:0 4px 0 var(--edge-shadow-soft);}
+  .icon-btn{width:44px;height:44px;border-radius:50%;border:3px solid var(--white);background:var(--white);font-size:18px;cursor:pointer;box-shadow:0 4px 0 var(--edge-shadow-soft);display:flex;align-items:center;justify-content:center;transition:transform .15s ease;}
+  .icon-btn:hover{transform:translateY(-2px) scale(1.05);} .icon-btn:active{transform:translateY(1px) scale(.97);}
+
+  .path-wrap{position:relative;z-index:2;margin:4px auto 6px;max-width:1000px;overflow-x:auto;padding:12px 18px 18px;}
+  .path{display:flex;align-items:flex-end;gap:12px;min-width:max-content;padding:0 6px;position:relative;}
+  .path::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:5px dashed var(--border-card);}
+  .stone{position:relative;z-index:1;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:15px;background:var(--stone-locked);color:var(--stone-locked-ink);border:4px solid var(--white);box-shadow:0 4px 0 var(--edge-shadow-soft);flex:0 0 auto;transition:transform .2s ease, background .2s ease;}
+  .stone:nth-child(odd){transform:translateY(-5px);} .stone:nth-child(even){transform:translateY(5px);}
+  .stone.done{background:var(--grass);color:#fff;}
+  .stone.current{background:var(--sun);color:#5a3c00;transform:translateY(-5px) scale(1.16);box-shadow:0 0 0 5px rgba(245,166,35,.35),0 4px 0 var(--edge-shadow-soft);animation:stonepulse 1.6s ease-in-out infinite;}
+  @keyframes stonepulse{0%,100%{box-shadow:0 0 0 5px rgba(245,166,35,.35),0 4px 0 var(--edge-shadow-soft);}50%{box-shadow:0 0 0 9px rgba(245,166,35,.16),0 4px 0 var(--edge-shadow-soft);}}
+  .stone.trophy{background:linear-gradient(160deg,var(--sun),var(--berry));color:#fff;font-size:20px;}
+
+  .stage{position:relative;z-index:2;max-width:980px;margin:0 auto;padding:6px 18px 50px;display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:start;}
+  @media (max-width:760px){.stage{grid-template-columns:1fr;}}
+  .mascot-card{background:var(--white);border-radius:var(--r-lg);padding:16px;text-align:center;box-shadow:0 8px 0 var(--edge-shadow-soft);position:sticky;top:14px;border:1px solid var(--border-card);}
+  .mascot{font-size:58px;display:inline-block;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 6px 6px rgba(0,0,0,.12));}
+  .mascot.happy{animation:jump .6s ease-in-out 2;}
+  .speech-bubble{margin-top:10px;background:var(--bubble-tint);border-radius:var(--r-md);padding:12px;font-size:14.5px;font-weight:700;line-height:1.35;min-height:60px;display:flex;align-items:center;justify-content:center;}
+  .mascot-name{font-family:var(--font-display);font-weight:700;color:var(--purple);font-size:13px;margin-top:6px;}
+
+  .task-card{background:var(--white);border-radius:var(--r-lg);padding:22px 22px 18px;box-shadow:0 10px 0 var(--edge-shadow-soft);position:relative;overflow:hidden;border:1px solid var(--border-card);}
+  .task-badge{display:inline-block;background:var(--sun);color:#5a3c00;font-weight:800;font-family:var(--font-display);font-size:12px;padding:5px 14px;border-radius:999px;margin-bottom:8px;}
+  .task-title{font-family:var(--font-display);font-weight:700;font-size:clamp(22px,4vw,30px);margin:2px 0 6px;}
+  .task-instruction{font-size:16px;font-weight:600;line-height:1.5;margin:0 0 14px;color:var(--ink-soft);}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel-tint);border-radius:var(--r-md);padding:10px;margin-bottom:14px;}
+  .toolbar.hidden{display:none;}
+  .tool-group{display:flex;gap:7px;align-items:center;padding:2px 8px;border-right:2px solid var(--border-card);}
+  .tool-group:last-child{border-right:none;}
+  .tool-btn{width:44px;height:44px;border-radius:14px;border:none;background:var(--white);box-shadow:0 3px 0 var(--edge-shadow-soft);cursor:pointer;font-size:17px;font-weight:800;display:flex;align-items:center;justify-content:center;transition:transform .12s ease;color:var(--plum);}
+  .tool-btn:hover{transform:translateY(-2px);} .tool-btn:active{transform:translateY(1px);box-shadow:0 1px 0 var(--edge-shadow-soft);}
+  .tool-btn.glow{animation:glow 1.1s ease-in-out infinite;}
+  @keyframes glow{0%,100%{box-shadow:0 3px 0 var(--edge-shadow-soft),0 0 0 0 rgba(166,121,224,.5);}50%{box-shadow:0 3px 0 var(--edge-shadow-soft),0 0 0 8px rgba(166,121,224,0);}}
+  .swatch{width:32px;height:32px;border-radius:50%;border:3px solid var(--white);box-shadow:0 2px 0 var(--edge-shadow-soft);cursor:pointer;transition:transform .12s ease;}
+  .swatch:hover{transform:scale(1.15);}
+
+  .sentence-box{min-height:70px;border-radius:var(--r-md);border:3px solid var(--input-border);background:var(--input-bg);padding:16px 18px;font-size:23px;line-height:1.5;color:var(--plum);margin-bottom:14px;user-select:text;-webkit-user-select:text;}
+  .sentence-box.pulse-hint{animation:selhint 1.4s ease-in-out infinite;}
+  @keyframes selhint{0%,100%{box-shadow:0 0 0 0 var(--select-glow);}50%{box-shadow:0 0 0 7px var(--select-glow);}}
+  .sentence-box ::selection{background:var(--fun-blue);color:#fff;}
+  .dest-box{min-height:70px;border-radius:var(--r-md);border:3px dashed var(--teal-600);background:var(--input-bg);padding:16px 18px;font-size:23px;line-height:1.5;color:var(--plum);margin-bottom:14px;outline:none;}
+  .dest-box:empty::before{content:attr(data-placeholder);color:var(--ink-500);font-weight:600;opacity:.75;font-size:16px;}
+  .dest-box:focus{border-style:solid;box-shadow:0 0 0 5px var(--bg-tint-teal);}
+  .dest-box.shake{animation:shake .5s ease;}
+  @keyframes shake{10%,90%{transform:translateX(-3px);}20%,80%{transform:translateX(6px);}30%,50%,70%{transform:translateX(-10px);}40%,60%{transform:translateX(10px);}}
+
+  .action-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;}
+  .btn-primary,.btn-secondary,.btn-big{font-family:var(--font-body);font-weight:800;font-size:16px;border:none;border-radius:999px;padding:13px 24px;cursor:pointer;transition:transform .12s ease, filter .12s ease;}
+  .btn-primary{background:var(--grass);color:#fff;box-shadow:0 5px 0 var(--grass-dark);}
+  .btn-primary:hover{filter:brightness(1.05);transform:translateY(-2px);} .btn-primary:active{transform:translateY(3px);box-shadow:0 2px 0 var(--grass-dark);}
+  .btn-secondary{background:var(--panel-tint);color:var(--plum);box-shadow:0 5px 0 var(--border-card);}
+  .btn-secondary:hover{transform:translateY(-2px);} .btn-secondary:active{transform:translateY(3px);box-shadow:0 2px 0 var(--border-card);}
+  .btn-secondary.glow{animation:glow 1.1s ease-in-out infinite;}
+  .btn-big{background:var(--berry);color:#fff;font-size:18px;padding:15px 32px;box-shadow:0 5px 0 var(--berry-dark);}
+  .btn-big:hover{transform:translateY(-2px);} .btn-big:active{transform:translateY(3px);box-shadow:0 2px 0 var(--berry-dark);}
+
+  .hint-msg{margin-top:12px;font-weight:800;font-size:14.5px;min-height:20px;}
+  .hint-msg.err{color:var(--berry-dark);} .hint-msg.ok{color:var(--grass-dark);}
+
+  .confetti-layer{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden;}
+  .confetti-piece{position:absolute;top:-20px;border-radius:3px;animation:fall linear forwards;}
+  @keyframes fall{0%{transform:translateY(0) rotate(0);opacity:1;}100%{transform:translateY(105vh) rotate(540deg);opacity:.9;}}
+
+  .celebrate-overlay,.final-overlay{position:fixed;inset:0;background:var(--overlay-tint);display:none;align-items:center;justify-content:center;z-index:60;padding:20px;}
+  .final-overlay{background:var(--overlay-tint-strong);z-index:70;}
+  .celebrate-overlay.show,.final-overlay.show{display:flex;}
+  .celebrate-card{background:var(--white);border-radius:var(--r-lg);padding:30px 26px;text-align:center;max-width:400px;width:100%;box-shadow:0 12px 0 var(--edge-shadow);animation:pop .35s cubic-bezier(.34,1.56,.64,1);border:1px solid var(--border-card);}
+  @keyframes pop{0%{transform:scale(.6);opacity:0;}100%{transform:scale(1);opacity:1;}}
+  .celebrate-emoji{font-size:62px;animation:jump .6s ease-in-out 3;display:inline-block;}
+  .celebrate-title{font-family:var(--font-display);font-weight:700;font-size:24px;margin:8px 0 4px;}
+  .celebrate-msg{font-weight:700;color:var(--ink-soft);margin-bottom:16px;}
+  .certificate{background:var(--cream);border-radius:var(--r-lg);padding:36px 30px;text-align:center;max-width:480px;width:100%;border:10px solid var(--sun);box-shadow:0 14px 0 var(--edge-shadow);animation:pop .4s cubic-bezier(.34,1.56,.64,1);}
+  .certificate .trophy-emoji{font-size:68px;}
+  .certificate h2{font-family:var(--font-display);font-weight:700;font-size:26px;margin:6px 0;}
+  .certificate .cert-name{font-family:var(--font-display);font-weight:700;font-size:32px;color:var(--berry-dark);margin:10px 0;}
+  .certificate p{font-weight:700;color:var(--ink-soft);}
+
+  @media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important;}}
+  @media (max-width:480px){.sentence-box,.dest-box{font-size:20px;}.task-card{padding:16px 14px 14px;}.toolbar{gap:7px;padding:9px;}.tool-group{border-right:none;padding:2px 4px;}}
+</style>
+</head>
+<body>
+
+<div class="sky-decor">
+  <div class="sun-decor"></div>
+  <div class="cloud cloud1"></div>
+  <div class="cloud cloud2"></div>
+</div>
+
+<div class="top-bar">
+  <div class="brand"><span class="mascot-mini">🎪</span> Copy-Paste Carnival</div>
+  <div class="top-right">
+    <div class="stars-counter">⭐ <span id="starCount">0</span></div>
+    <button class="icon-btn" id="themeBtn" title="Light/Dark">🌓</button>
+    <button class="icon-btn" id="muteBtn" title="Sound on/off">🔊</button>
+  </div>
+</div>
+
+<div class="path-wrap"><div class="path" id="pathTrack"></div></div>
+
+<main class="stage">
+  <div class="mascot-card">
+    <div class="mascot" id="mascotFace">🦉</div>
+    <div class="speech-bubble" id="speechBubble">Hi! I'm Ollie. Let's learn to select, copy, paste &amp; style text!</div>
+    <div class="mascot-name">Ollie the Owl</div>
+  </div>
+
+  <div class="task-card">
+    <div class="task-badge" id="taskBadge">Level 1</div>
+    <h2 class="task-title" id="taskTitle"></h2>
+    <p class="task-instruction" id="taskInstruction"></p>
+
+    <div class="toolbar hidden" id="toolbar">
+      <div class="tool-group">
+        <button class="tool-btn" id="boldBtn" title="Bold"><b>B</b></button>
+      </div>
+      <div class="tool-group" id="colorGroup"></div>
+    </div>
+
+    <div class="sentence-box" id="sentenceBox"></div>
+    <div class="dest-box hidden" id="destBox" contenteditable="true" data-placeholder="Long-press or Ctrl+V to paste here..."></div>
+
+    <div class="action-row">
+      <button class="btn-secondary" id="copyBtn">📋 Copy</button>
+      <button class="btn-secondary" id="hearBtn">🔊 Hear It</button>
+      <button class="btn-secondary" id="clearBtn">🧹 Clear</button>
+      <button class="btn-primary" id="checkBtn">Check My Work ✅</button>
+    </div>
+    <div class="hint-msg" id="hintMsg"></div>
+  </div>
+</main>
+
+<div class="confetti-layer" id="confettiLayer"></div>
+
+<div class="celebrate-overlay" id="celebrateOverlay">
+  <div class="celebrate-card">
+    <div class="celebrate-emoji" id="celebrateEmoji">🎉</div>
+    <div class="celebrate-title" id="celebrateTitle">Awesome job!</div>
+    <div class="celebrate-msg" id="celebrateMsg">You did it!</div>
+    <button class="btn-big" id="nextBtn">Next ▶️</button>
+  </div>
+</div>
+
+<div class="final-overlay" id="finalOverlay">
+  <div class="certificate">
+    <div class="trophy-emoji">🏆</div>
+    <h2>Certificate of Awesomeness</h2>
+    <div class="cert-name">Copy-Paste Champion</div>
+    <p>finished the Copy-Paste Carnival and earned <span id="certStars">0</span> stars! 🌟</p>
+    <p style="font-size:14px;margin-top:14px;">🎊 You can select, copy, paste &amp; style like a pro! 🎊</p>
+    <button class="btn-big" id="restartBtn" style="margin-top:8px;">Play Again 🔁</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var COLORS = ['#f2555a','#ff9f45','#4fc98a','#4aa8e0','#a679e0','#ff8fc0'];
+
+  // skill: select | copy | paste | format | final
+  var tasks = [
+    {skill:'select', title:"Catch the Word!", instruction:"Click and drag across the word \u201Csun\u201D below to SELECT it. It will turn blue!", sentence:"The bright sun is shining today.", target:"sun"},
+    {skill:'select', title:"Double-Tap Trick!", instruction:"Try double-clicking (or double-tapping) the word \u201Cdog\u201D to select it in one go!", sentence:"My dog loves to run and play.", target:"dog"},
+    {skill:'copy', title:"Copy It! 📋", instruction:"Select the word \u201Capple\u201D, then tap the Copy button (or press Ctrl+C) to copy it!", sentence:"I have a red apple.", target:"apple"},
+    {skill:'paste', title:"Paste It! 📌", instruction:"Tap inside the dashed box, then long-press \u2192 Paste (or press Ctrl+V) to paste your word!", target:"apple"},
+    {skill:'format', title:"Bold Like a Bear! 💪", instruction:"Select the word \u201Cwow\u201D, then tap the B button to make it BOLD!", sentence:"wow", require:{bold:true}},
+    {skill:'format', title:"Color Pop! 🎨", instruction:"Select the word \u201Crainbow\u201D, then tap a color circle to paint it!", sentence:"rainbow", require:{color:true}},
+    {skill:'final', title:"Grand Carnival Challenge! 🎪", instruction:"Select the sentence, Copy it, Paste it in the box, then make it BOLD and colorful!", sentence:"I am a star!", require:{bold:true,color:true}}
+  ];
+
+  var state = {index:0, stars:0, muted:false, copiedOk:false};
+  var encourage = ["Wow, you did it! 🌟","Super job! 🎉","You're a star! ⭐","Amazing work! 🥳","Yes! Perfect! 🙌","Fantastic! 🚀"];
+  var tryAgain = ["Almost! Try once more. 🦉","So close! Give it another try. 💪","Not quite \u2014 you can do it! 🌈","Keep going, you're learning fast! ✨"];
+
+  var el = {};
+  ["pathTrack","starCount","themeBtn","muteBtn","mascotFace","speechBubble","taskBadge","taskTitle","taskInstruction",
+   "toolbar","boldBtn","colorGroup","sentenceBox","destBox","copyBtn","hearBtn","clearBtn","checkBtn","hintMsg",
+   "confettiLayer","celebrateOverlay","celebrateEmoji","celebrateTitle","celebrateMsg","nextBtn",
+   "finalOverlay","certStars","restartBtn"].forEach(function(id){ el[id] = document.getElementById(id); });
+
+  /* ---- theme ---- */
+  el.themeBtn.addEventListener('click', function(){
+    var cur = document.documentElement.getAttribute('data-theme');
+    var next = cur === 'dark' ? 'light' : (cur === 'light' ? null : 'dark');
+    if(next) document.documentElement.setAttribute('data-theme', next);
+    else document.documentElement.removeAttribute('data-theme');
+  });
+
+  /* ---- audio ---- */
+  var audioCtx = null;
+  function getCtx(){ if(!audioCtx){ var C = window.AudioContext||window.webkitAudioContext; if(C) audioCtx = new C(); } return audioCtx; }
+  function beep(freq,dur,delay,vol){
+    if(state.muted) return;
+    var ctx = getCtx(); if(!ctx) return;
+    var t0 = ctx.currentTime + (delay||0);
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(freq,t0);
+    g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(vol||0.15,t0+0.02); g.gain.exponentialRampToValueAtTime(0.001,t0+dur);
+    o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0+dur+0.02);
+  }
+  function playTap(){ beep(520,0.08,0,0.08); }
+  function playSuccess(){ beep(523.25,0.16,0); beep(659.25,0.16,0.12); beep(783.99,0.28,0.24); }
+  function playOops(){ beep(300,0.18,0,0.09); beep(240,0.22,0.1,0.09); }
+  function speak(text){
+    if(state.muted || !('speechSynthesis' in window)) return;
+    try{ window.speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(text); u.rate=0.85; u.pitch=1.15; window.speechSynthesis.speak(u); }catch(e){}
+  }
+
+  /* ---- path ---- */
+  function buildPath(){
+    el.pathTrack.innerHTML = '';
+    tasks.forEach(function(t,i){ var s=document.createElement('div'); s.className='stone'; s.textContent=(i+1); s.id='stone-'+i; el.pathTrack.appendChild(s); });
+    var tr = document.createElement('div'); tr.className='stone trophy'; tr.textContent='🏆'; el.pathTrack.appendChild(tr);
+  }
+  function updatePath(){
+    tasks.forEach(function(t,i){
+      var s = document.getElementById('stone-'+i); s.classList.remove('done','current');
+      if(i < state.index) s.classList.add('done'); else if(i === state.index) s.classList.add('current');
+    });
+  }
+
+  /* ---- swatches ---- */
+  function buildSwatches(){
+    el.colorGroup.innerHTML = '';
+    COLORS.forEach(function(hex){
+      var b = document.createElement('button'); b.className='swatch'; b.style.background=hex; b.setAttribute('data-color',hex);
+      b.addEventListener('click', function(){
+        playTap();
+        document.execCommand('foreColor', false, hex);
+      });
+      el.colorGroup.appendChild(b);
+    });
+  }
+
+  function normalize(s){ return (s||'').replace(/\s+/g,' ').trim().toLowerCase(); }
+
+  /* ---- render task ---- */
+  function renderTask(){
+    var t = tasks[state.index];
+    state.copiedOk = false;
+    el.taskBadge.textContent = 'Level ' + (state.index+1) + ' of ' + tasks.length;
+    el.taskTitle.textContent = t.title;
+    el.taskInstruction.textContent = t.instruction;
+    el.hintMsg.textContent = ''; el.hintMsg.className = 'hint-msg';
+    el.mascotFace.textContent = '🦉'; el.mascotFace.classList.remove('happy');
+
+    el.sentenceBox.contentEditable = (t.skill === 'format' || t.skill === 'final') ? 'true' : 'false';
+    el.sentenceBox.innerHTML = t.sentence ? escapeHtml(t.sentence) : '';
+    el.sentenceBox.classList.toggle('hidden', !t.sentence);
+    el.sentenceBox.classList.toggle('pulse-hint', t.skill === 'select');
+
+    var needsDest = (t.skill === 'paste' || t.skill === 'final');
+    el.destBox.classList.toggle('hidden', !needsDest);
+    el.destBox.innerHTML = '';
+
+    el.toolbar.classList.toggle('hidden', t.skill !== 'format' && t.skill !== 'final');
+    el.boldBtn.classList.remove('glow');
+    Array.prototype.forEach.call(el.colorGroup.children, function(sw){ sw.classList.remove('glow'); });
+    if(t.require){
+      if(t.require.bold) el.boldBtn.classList.add('glow');
+      if(t.require.color) Array.prototype.forEach.call(el.colorGroup.children, function(sw){ sw.classList.add('glow'); });
+    }
+
+    el.copyBtn.classList.toggle('glow', t.skill === 'copy');
+    el.copyBtn.style.display = (t.skill === 'select') ? 'none' : '';
+
+    var msg = t.skill === 'select' ? 'Drag across the word to grab it!' :
+              t.skill === 'copy' ? 'Select it, then tap Copy!' :
+              t.skill === 'paste' ? 'Paste your word in the dashed box!' :
+              t.skill === 'format' ? 'Select, then style it!' :
+              'This is the big one \u2014 select, copy, paste, then style!';
+    el.speechBubble.textContent = msg;
+    updatePath();
+    setTimeout(function(){ speak(t.instruction); }, 300);
+  }
+  function escapeHtml(s){ var d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+  /* ---- copy/paste event wiring ---- */
+  document.addEventListener('copy', function(e){
+    var sel = (window.getSelection ? window.getSelection().toString() : '').trim();
+    var t = tasks[state.index];
+    if(t.skill === 'copy' && normalize(sel) === normalize(t.target)) state.copiedOk = true;
+    if(t.skill === 'final' && sel.length > 0) state.copiedOk = true;
+  });
+  el.copyBtn.addEventListener('click', function(){
+    playTap();
+    try{ document.execCommand('copy'); }catch(e){}
+    var t = tasks[state.index];
+    if(!state.copiedOk) failFeedback("Select the word first, then tap Copy! 🖱️");
+  });
+  el.destBox.addEventListener('paste', function(e){
+    // let native paste happen; just give feedback sound
+    setTimeout(playTap, 50);
+  });
+
+  el.boldBtn.addEventListener('click', function(){ playTap(); document.execCommand('bold'); });
+
+  /* ---- check ---- */
+  function checkTask(){
+    var t = tasks[state.index];
+    if(t.skill === 'select'){
+      var sel = normalize(window.getSelection ? window.getSelection().toString() : '');
+      if(sel === normalize(t.target)) succeed(); else failFeedback(tryAgain[rand(tryAgain)]);
+      return;
+    }
+    if(t.skill === 'copy'){
+      if(state.copiedOk) succeed(); else failFeedback("Select \u201C" + t.target + "\u201D and tap Copy first! 📋");
+      return;
+    }
+    if(t.skill === 'paste'){
+      var typed = normalize(el.destBox.innerText || '');
+      if(typed === normalize(t.target)) succeed(); else failFeedback("Paste \u201C" + t.target + "\u201D into the box! 📌");
+      return;
+    }
+    if(t.skill === 'format'){
+      if(!checkFormat(el.sentenceBox, t.require)) { failFeedback("Select the word, then use the toolbar! 🎨"); return; }
+      succeed(); return;
+    }
+    if(t.skill === 'final'){
+      var destText = normalize(el.destBox.innerText || '');
+      if(destText.length < 2){ failFeedback("Copy the sentence and paste it in the box first! 📌"); return; }
+      if(!checkFormat(el.destBox, t.require)) { failFeedback("Now make your pasted text BOLD and colorful! 🎨"); return; }
+      succeed(); return;
+    }
+  }
+  function checkFormat(box, require){
+    if(require.bold && !box.querySelector('b,strong')) return false;
+    if(require.color){
+      var colored = box.querySelector('font[color], [style*="color"]');
+      if(!colored) return false;
+    }
+    return true;
+  }
+  function rand(arr){ return Math.floor(Math.random()*arr.length); }
+
+  function failFeedback(msg){
+    playOops();
+    el.hintMsg.textContent = msg; el.hintMsg.className = 'hint-msg err';
+    var shakeTarget = el.destBox.classList.contains('hidden') ? el.sentenceBox : el.destBox;
+    shakeTarget.classList.remove('shake'); void shakeTarget.offsetWidth; shakeTarget.classList.add('shake');
+    el.speechBubble.textContent = msg;
+  }
+  function succeed(){
+    playSuccess();
+    state.stars += 1; el.starCount.textContent = state.stars;
+    el.mascotFace.textContent = '🥳'; el.mascotFace.classList.add('happy');
+    burstConfetti();
+    var line = encourage[rand(encourage)];
+    el.speechBubble.textContent = line;
+    el.celebrateEmoji.textContent = ['🎉','🌟','🥳','🎈','🚀','🏅'][rand(['🎉','🌟','🥳','🎈','🚀','🏅'])];
+    el.celebrateTitle.textContent = line;
+    el.celebrateMsg.textContent = (state.index === tasks.length-1) ? "You finished every level!" : "Ready for the next fun level?";
+    el.celebrateOverlay.classList.add('show');
+  }
+
+  el.nextBtn.addEventListener('click', function(){
+    el.celebrateOverlay.classList.remove('show');
+    if(state.index >= tasks.length-1){ showFinal(); } else { state.index += 1; renderTask(); }
+  });
+  function showFinal(){
+    el.certStars.textContent = state.stars;
+    el.finalOverlay.classList.add('show');
+    burstConfetti(55);
+  }
+  el.restartBtn.addEventListener('click', function(){
+    state.index = 0; state.stars = 0; el.starCount.textContent = 0;
+    el.finalOverlay.classList.remove('show'); renderTask();
+  });
+
+  var confettiColors = COLORS;
+  function burstConfetti(count){
+    count = count || 32;
+    for(var i=0;i<count;i++){
+      var p = document.createElement('div'); p.className='confetti-piece';
+      var size = 6 + Math.random()*8;
+      p.style.width = size+'px'; p.style.height = (size*0.6)+'px'; p.style.left = (Math.random()*100)+'vw';
+      p.style.background = confettiColors[Math.floor(Math.random()*confettiColors.length)];
+      var dur = 2.2 + Math.random()*1.5;
+      p.style.animationDuration = dur+'s'; p.style.animationDelay = (Math.random()*0.3)+'s';
+      el.confettiLayer.appendChild(p);
+      (function(node,life){ setTimeout(function(){ if(node.parentNode) node.parentNode.removeChild(node); }, (life+0.5)*1000); })(p,dur);
+    }
+  }
+
+  el.checkBtn.addEventListener('click', function(){ playTap(); checkTask(); });
+  el.clearBtn.addEventListener('click', function(){
+    playTap();
+    var t = tasks[state.index];
+    if(t.skill === 'paste' || t.skill === 'final') el.destBox.innerHTML = '';
+    else if(t.skill === 'format') el.sentenceBox.innerHTML = escapeHtml(t.sentence);
+    el.hintMsg.textContent = '';
+  });
+  el.hearBtn.addEventListener('click', function(){ var t = tasks[state.index]; speak(t.sentence || t.target); });
+  el.muteBtn.addEventListener('click', function(){
+    state.muted = !state.muted; el.muteBtn.textContent = state.muted ? '🔇' : '🔊';
+    if(state.muted && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  });
+
+  buildPath(); buildSwatches(); renderTask();
+})();
+</script>
+</body>
+</html>
