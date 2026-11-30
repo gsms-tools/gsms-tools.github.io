@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teach Robo-Buddy! A Neural Network Adventure</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky1:#aee9ff;
+    --sky2:#e9fbff;
+    --sun:#ffd166;
+    --grass:#8de28a;
+    --ink:#2b2d42;
+    --card:#ffffff;
+    --card-edge:#dfeefc;
+    --pos:#2fbf71;
+    --neg:#ff6b6b;
+    --neutral:#b9c3cf;
+    --play:#2fbf71;
+    --stay:#7b6ef6;
+    --accent:#ff8fab;
+    --shadow: 0 10px 25px rgba(43,45,66,0.12);
+    font-size:16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Nunito', 'Baloo 2', sans-serif;
+    background:
+      radial-gradient(circle at 10% 0%, #fff7d6 0%, transparent 45%),
+      linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 55%, #f3fff0 100%);
+    min-height:100vh;
+    color:var(--ink);
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  /* floating decoration */
+  .cloud-deco{
+    position:absolute; top:0; left:0; width:100%; height:100%;
+    pointer-events:none; overflow:hidden; z-index:0;
+  }
+  .cloud-deco svg{position:absolute; opacity:0.55; filter:drop-shadow(0 6px 6px rgba(0,0,0,0.04));}
+  .c1{top:4%; left:3%; width:120px; animation: drift 38s linear infinite;}
+  .c2{top:12%; right:6%; width:90px; animation: drift 46s linear infinite reverse;}
+  .c3{top:65%; left:-4%; width:150px; animation: drift 55s linear infinite;}
+  @keyframes drift{
+    0%{transform:translateX(0);}
+    50%{transform:translateX(40px);}
+    100%{transform:translateX(0);}
+  }
+
+  .wrap{
+    position:relative; z-index:1;
+    max-width:1180px; margin:0 auto; padding:20px 18px 60px;
+  }
+
+  header{
+    text-align:center;
+    margin-bottom:18px;
+  }
+  header h1{
+    font-family:'Baloo 2', sans-serif;
+    font-size:clamp(1.6rem, 3.6vw, 2.6rem);
+    margin:6px 0 2px;
+    color:#1f2347;
+    text-shadow: 2px 2px 0 #fff, 4px 4px 0 rgba(123,110,246,0.18);
+  }
+  header p{
+    margin:0 auto;
+    max-width:620px;
+    font-weight:700;
+    color:#51577a;
+    font-size:clamp(0.85rem, 1.6vw, 1.05rem);
+  }
+  .mascot{
+    width:72px; height:72px; margin:0 auto 4px;
+    animation: bob 3.2s ease-in-out infinite;
+  }
+  @keyframes bob{
+    0%,100%{transform:translateY(0) rotate(-2deg);}
+    50%{transform:translateY(-10px) rotate(2deg);}
+  }
+
+  /* Tabs */
+  .tabs{
+    display:flex; justify-content:center; gap:10px;
+    margin: 18px 0 20px;
+    flex-wrap:wrap;
+  }
+  .tab-btn{
+    font-family:'Baloo 2', sans-serif;
+    font-size:1rem;
+    font-weight:700;
+    padding:10px 20px;
+    border-radius:999px;
+    border:3px solid #fff;
+    background:#ffffffc0;
+    color:#565b7d;
+    cursor:pointer;
+    box-shadow: var(--shadow);
+    transition: transform .15s ease, background .25s ease, color .25s ease;
+    display:flex; align-items:center; gap:8px;
+  }
+  .tab-btn:hover{transform:translateY(-2px) scale(1.03);}
+  .tab-btn.active{
+    background: linear-gradient(135deg, #ffd166, #ff8fab);
+    color:#fff;
+    border-color:#fff;
+  }
+
+  /* Main layout */
+  .stage{
+    display:grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap:22px;
+    align-items:start;
+  }
+  @media (max-width: 900px){
+    .stage{grid-template-columns: 1fr;}
+  }
+
+  .panel{
+    background: var(--card);
+    border-radius:26px;
+    box-shadow: var(--shadow);
+    border: 3px solid var(--card-edge);
+    padding:18px;
+    position:relative;
+  }
+
+  .panel h2{
+    font-family:'Baloo 2', sans-serif;
+    margin:0 0 10px;
+    font-size:1.15rem;
+    color:#2b2d42;
+    display:flex; align-items:center; gap:8px;
+  }
+
+  /* network svg */
+  .network-card{min-height:430px;}
+  #netSvg{width:100%; height:auto; display:block;}
+
+  .neuron-circle{
+    stroke-width:4;
+    stroke:#fff;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.12));
+    transition: fill .4s ease, filter .4s ease;
+  }
+  .neuron-glow{
+    opacity:0;
+    transition: opacity .4s ease;
+  }
+  .neuron-on .neuron-glow{opacity:0.55;}
+  .neuron-label{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size:13px;
+    fill:#2b2d42;
+  }
+  .neuron-emoji{font-size:26px;}
+  .edge-path{
+    fill:none;
+    stroke-linecap:round;
+    transition: stroke .5s ease, stroke-width .5s ease;
+  }
+  .weight-chip rect{
+    stroke-width:2;
+    transition: fill .4s ease, stroke .4s ease;
+  }
+  .weight-chip text{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size:13px;
+    text-anchor:middle;
+    dominant-baseline:middle;
+  }
+  .pulse-dot{
+    opacity:0;
+    filter: drop-shadow(0 0 6px currentColor);
+  }
+
+  .output-badge{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size:15px;
+    text-anchor:middle;
+    transition: fill .4s ease;
+  }
+  .thinking-bubble{
+    opacity:0;
+    transition: opacity .25s ease;
+  }
+  .thinking-bubble.show{opacity:1;}
+
+  .sum-gauge-wrap{margin-top:8px; text-align:center;}
+  .sum-gauge{
+    position:relative;
+    height:26px;
+    background:#eef2f7;
+    border-radius:14px;
+    margin:6px auto 4px;
+    max-width:380px;
+    overflow:hidden;
+    border:2px solid #dfe6ee;
+  }
+  .sum-gauge .mid-tick{
+    position:absolute; left:50%; top:0; bottom:0; width:2px; background:#c3cad6;
+  }
+  .sum-gauge .fill{
+    position:absolute; top:0; bottom:0; width:0%;
+    background: linear-gradient(90deg, #ffb3c1, #ff6b6b);
+    left:50%;
+    border-radius:14px;
+    transition: width .5s ease, left .5s ease, background .5s ease;
+  }
+  .sum-gauge .fill.pos{background: linear-gradient(90deg, #8ee6a8, #2fbf71);}
+  .sum-label{font-weight:800; font-size:0.85rem; color:#565b7d;}
+
+  /* Controls */
+  .control-card{display:flex; flex-direction:column; gap:14px;}
+
+  .question-row{
+    display:flex; align-items:center; justify-content:space-between;
+    background:#f6f9fc;
+    border-radius:16px;
+    padding:10px 14px;
+    border:2px solid #e8eef4;
+  }
+  .question-row .q-label{
+    display:flex; align-items:center; gap:10px;
+    font-weight:800; font-size:0.95rem;
+  }
+  .q-emoji{font-size:1.5rem;}
+
+  .switch{
+    position:relative; width:64px; height:34px; cursor:pointer;
+    border-radius:999px; background:#d7dee7; transition: background .25s ease;
+    border:2px solid #c6cfda;
+    flex-shrink:0;
+  }
+  .switch.on{background: linear-gradient(135deg,#ffd166,#ff8fab);}
+  .switch .knob{
+    position:absolute; top:2px; left:2px; width:26px; height:26px;
+    background:#fff; border-radius:50%; box-shadow:0 2px 4px rgba(0,0,0,0.25);
+    transition: left .25s ease;
+  }
+  .switch.on .knob{left:34px;}
+  .switch .yn{
+    position:absolute; top:50%; transform:translateY(-50%);
+    font-size:10px; font-weight:800; color:#fff; opacity:0;
+  }
+  .switch .yn.yes{left:8px;}
+  .switch .yn.no{right:8px; color:#8a93a3;}
+  .switch.on .yn.yes{opacity:1;}
+  .switch:not(.on) .yn.no{opacity:1;}
+
+  .truth-row{
+    display:flex; gap:10px; justify-content:center;
+  }
+  .truth-btn{
+    flex:1;
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size:0.95rem;
+    padding:14px 10px;
+    border-radius:16px;
+    border:3px solid #e8eef4;
+    background:#fff;
+    cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    transition: all .2s ease;
+    color:#565b7d;
+  }
+  .truth-btn .emoji{font-size:1.6rem;}
+  .truth-btn.selected.play{background: linear-gradient(135deg,#8ee6a8,#2fbf71); color:#fff; border-color:#fff; transform:scale(1.04);}
+  .truth-btn.selected.stay{background: linear-gradient(135deg,#a79bfc,#7b6ef6); color:#fff; border-color:#fff; transform:scale(1.04);}
+
+  .big-btn{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size:1.05rem;
+    padding:14px 18px;
+    border-radius:18px;
+    border:none;
+    cursor:pointer;
+    color:#fff;
+    background: linear-gradient(135deg, #ff8fab, #ff6b6b);
+    box-shadow: 0 8px 18px rgba(255,107,107,0.35);
+    transition: transform .15s ease, box-shadow .15s ease, opacity .2s ease;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .big-btn:hover{transform:translateY(-2px);}
+  .big-btn:active{transform:translateY(0) scale(0.98);}
+  .big-btn:disabled{opacity:0.5; cursor:not-allowed; transform:none;}
+  .big-btn.test{background: linear-gradient(135deg, #6fd3ff, #4ea8ff); box-shadow:0 8px 18px rgba(78,168,255,0.35);}
+  .big-btn.ghost{
+    background:#fff; color:#565b7d; border:3px solid #e8eef4; box-shadow:none;
+  }
+
+  .feedback-box{
+    min-height:54px;
+    border-radius:16px;
+    background:#fff7e6;
+    border:2px dashed #ffd166;
+    padding:10px 14px;
+    font-weight:700;
+    font-size:0.92rem;
+    color:#8a6d1a;
+    display:flex; align-items:center; gap:10px;
+    transition: all .2s ease;
+  }
+  .feedback-box.correct{background:#eafff2; border-color:#2fbf71; color:#1a8a4e;}
+  .feedback-box.wrong{background:#fff0f0; border-color:#ff6b6b; color:#b23b3b;}
+  .feedback-box.info{background:#eef7ff; border-color:#4ea8ff; color:#2766a8;}
+
+  .streak-row{display:flex; align-items:center; gap:6px; justify-content:center; flex-wrap:wrap;}
+  .streak-row .pip{
+    width:22px; height:22px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; background:#eef2f7; border:2px solid #dfe6ee;
+    transition: all .3s ease;
+  }
+  .streak-row .pip.correct{background:#2fbf71; border-color:#2fbf71;}
+  .streak-row .pip.wrong{background:#ff6b6b; border-color:#ff6b6b;}
+
+  .round-counter{text-align:center; font-weight:800; color:#51577a; font-size:0.9rem;}
+  .round-counter span{color:#ff6b6b; font-size:1.1rem;}
+
+  .trained-banner{
+    text-align:center; font-family:'Baloo 2', sans-serif; font-weight:800;
+    background: linear-gradient(135deg,#ffe29a,#ffa8c9);
+    border-radius:16px; padding:10px; display:none; color:#5a3a1a;
+  }
+  .trained-banner.show{display:block; animation: pop .4s ease;}
+  @keyframes pop{0%{transform:scale(0.8); opacity:0;} 100%{transform:scale(1); opacity:1;}}
+
+  /* sliders */
+  .slider-card{
+    background:#f6f9fc; border-radius:16px; padding:10px 14px; border:2px solid #e8eef4;
+  }
+  .slider-card .top{display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:0.9rem;}
+  .slider-card input[type=range]{
+    width:100%; margin-top:6px; accent-color:#ff6b6b;
+  }
+  .slider-val{
+    font-family:'Baloo 2', sans-serif;
+    padding:2px 10px; border-radius:10px; font-size:0.85rem; color:#fff;
+  }
+
+  details.explainer{
+    margin-top:22px;
+    background:#fff; border-radius:22px; border:3px solid var(--card-edge);
+    box-shadow:var(--shadow); padding:14px 18px;
+  }
+  details.explainer summary{
+    cursor:pointer; font-family:'Baloo 2', sans-serif; font-weight:700; font-size:1.05rem;
+    display:flex; align-items:center; gap:8px; outline:none;
+  }
+  details.explainer .exp-body{margin-top:12px; display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(220px,1fr));}
+  .exp-item{background:#f6f9fc; border-radius:14px; padding:12px 14px; font-size:0.88rem; line-height:1.45; font-weight:600; color:#434866;}
+  .exp-item b{color:#2b2d42;}
+
+  .mode-panel{display:none;}
+  .mode-panel.active{display:flex; flex-direction:column; gap:14px;}
+
+  footer{
+    text-align:center; margin-top:26px; font-size:0.78rem; color:#8891a8; font-weight:700;
+  }
+
+  /* confetti */
+  .confetti-piece{
+    position:fixed; top:-20px; width:10px; height:14px; z-index:999; border-radius:2px;
+    animation: fall linear forwards;
+    pointer-events:none;
+  }
+  @keyframes fall{
+    to{ transform: translateY(110vh) rotate(540deg); opacity:0.3; }
+  }
+
+  .hint-pill{
+    display:inline-block; background:#eef7ff; color:#2766a8; font-weight:800; font-size:0.78rem;
+    padding:4px 10px; border-radius:999px; margin-bottom:8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="cloud-deco">
+  <svg class="c1" viewBox="0 0 100 60"><path d="M20 45 Q5 45 5 32 Q5 20 20 22 Q22 8 40 10 Q58 8 60 24 Q78 22 78 38 Q78 48 62 48 Z" fill="#ffffff"/></svg>
+  <svg class="c2" viewBox="0 0 100 60"><path d="M20 45 Q5 45 5 32 Q5 20 20 22 Q22 8 40 10 Q58 8 60 24 Q78 22 78 38 Q78 48 62 48 Z" fill="#ffffff"/></svg>
+  <svg class="c3" viewBox="0 0 100 60"><path d="M20 45 Q5 45 5 32 Q5 20 20 22 Q22 8 40 10 Q58 8 60 24 Q78 22 78 38 Q78 48 62 48 Z" fill="#ffffff"/></svg>
+</div>
+
+<div class="wrap">
+  <header>
+    <svg class="mascot" viewBox="0 0 100 100">
+      <circle cx="50" cy="38" r="26" fill="#cfe8ff" stroke="#4ea8ff" stroke-width="4"/>
+      <circle cx="40" cy="36" r="5" fill="#2b2d42"/>
+      <circle cx="60" cy="36" r="5" fill="#2b2d42"/>
+      <path d="M38 48 Q50 58 62 48" stroke="#2b2d42" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <rect x="46" y="6" width="8" height="12" rx="3" fill="#4ea8ff"/>
+      <circle cx="50" cy="6" r="5" fill="#ff8fab"/>
+      <rect x="22" y="58" width="56" height="34" rx="14" fill="#4ea8ff"/>
+      <circle cx="38" cy="76" r="6" fill="#cfe8ff"/>
+      <circle cx="62" cy="76" r="6" fill="#cfe8ff"/>
+    </svg>
+    <h1>Teach Robo-Buddy!</h1>
+    <p>Robo-Buddy has a tiny brain made of neurons. Help it learn when it's a good day to play outside &mdash; by training it yourself!</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-mode="train">🎓 Train Robo-Buddy</button>
+    <button class="tab-btn" data-mode="test">🧪 Test Robo-Buddy</button>
+    <button class="tab-btn" data-mode="tweak">🎛️ Tweak the Brain</button>
+  </div>
+
+  <div class="stage">
+    <!-- NETWORK VISUAL -->
+    <div class="panel network-card">
+      <h2>🧠 Robo-Buddy's Brain</h2>
+      <svg id="netSvg" viewBox="0 0 640 420" xmlns="http://www.w3.org/2000/svg">
+        <!-- edges will be injected before neurons -->
+        <g id="edgesLayer"></g>
+        <g id="pulsesLayer"></g>
+        <g id="weightChipsLayer"></g>
+        <g id="neuronsLayer"></g>
+      </svg>
+      <div class="sum-gauge-wrap">
+        <div class="sum-label">Brain Signal (adds up all the votes)</div>
+        <div class="sum-gauge">
+          <div class="mid-tick"></div>
+          <div class="fill" id="sumFill"></div>
+        </div>
+        <div class="sum-label" id="sumValueLabel">Signal: 0.00</div>
+      </div>
+    </div>
+
+    <!-- CONTROLS -->
+    <div class="panel control-card">
+
+      <!-- TRAIN MODE -->
+      <div class="mode-panel active" id="panel-train">
+        <span class="hint-pill">Step 1: Tell Robo-Buddy about today</span>
+        <div id="questionsTrain"></div>
+        <span class="hint-pill">Step 2: What would YOU really do?</span>
+        <div class="truth-row">
+          <button class="truth-btn play" id="truthPlay"><span class="emoji">🏃‍♀️</span>Play Outside</button>
+          <button class="truth-btn stay" id="truthStay"><span class="emoji">🛋️</span>Stay Inside</button>
+        </div>
+        <button class="big-btn" id="teachBtn">🤖 Teach Robo-Buddy! <span>➡️</span></button>
+        <div class="feedback-box info" id="trainFeedback">Set up today's weather &amp; homework, then pick what YOU would do, then hit Teach!</div>
+        <div class="round-counter">Training rounds: <span id="roundCount">0</span></div>
+        <div class="streak-row" id="streakRow"></div>
+        <div class="trained-banner" id="trainedBanner">🎉 Robo-Buddy has learned your pattern! Try the Test tab!</div>
+      </div>
+
+      <!-- TEST MODE -->
+      <div class="mode-panel" id="panel-test">
+        <span class="hint-pill">Give Robo-Buddy today's info &mdash; no cheating, it decides alone!</span>
+        <div id="questionsTest"></div>
+        <button class="big-btn test" id="askBtn">🤖 Ask Robo-Buddy! <span>🔮</span></button>
+        <div class="feedback-box info" id="testFeedback">I'm ready when you are!</div>
+      </div>
+
+      <!-- TWEAK MODE -->
+      <div class="mode-panel" id="panel-tweak">
+        <span class="hint-pill">Drag the sliders to change how much each thing matters</span>
+        <div id="slidersTweak"></div>
+        <div id="questionsTweak"></div>
+        <div style="display:flex; gap:10px;">
+          <button class="big-btn ghost" id="resetLearned">↩️ Back to Learned Brain</button>
+          <button class="big-btn ghost" id="resetZero">🧹 Reset All to Zero</button>
+        </div>
+        <div class="feedback-box info" id="tweakFeedback">Drag a slider and watch the brain &amp; decision change live!</div>
+      </div>
+
+    </div>
+  </div>
+
+  <details class="explainer">
+    <summary>🤔 Wait... what's actually happening here?</summary>
+    <div class="exp-body">
+      <div class="exp-item"><b>🔵 Neurons</b> are the little round "thinkers" in the brain. Each one holds a Yes/No answer (lit up = Yes, dim = No). Robo-Buddy's "Mood" neuron is always lit &mdash; it's Robo-Buddy's own gut feeling!</div>
+      <div class="exp-item"><b>➖ Weights</b> are the numbers on each connection line. A thick green line means "this really makes me want to play outside." A thick red line means "this really makes me want to stay inside." Thin gray means "I don't care much about this."</div>
+      <div class="exp-item"><b>🎓 Training</b> is you answering the questions AND telling Robo-Buddy what you'd actually do. Every time it guesses wrong, it nudges its weights a little so next time it guesses better. Do this enough times and it learns YOUR pattern!</div>
+      <div class="exp-item"><b>🧮 Deciding</b> happens by adding up all the lit-up votes (each vote = weight × is-it-on). If the total is positive, Robo-Buddy says "Play Outside!" If it's negative, it says "Stay Inside." That's the whole trick behind how AI "brains" make choices!</div>
+    </div>
+  </details>
+
+  <footer>Built for curious young minds 🌈 &mdash; a tiny, friendly peek into how neural networks learn.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- State ---------------- */
+  const INPUT_DEFS = [
+    {key:'cloudy', label:'Cloudy outside?', emoji:'☁️', bias:false},
+    {key:'rainy',  label:'Is it raining?',  emoji:'🌧️', bias:false},
+    {key:'homework', label:'Lots of homework?', emoji:'📚', bias:false},
+    {key:'mood', label:"Robo-Buddy's Mood (always on)", emoji:'😊', bias:true}
+  ];
+
+  // learned weights (trainable)
+  let weights = { cloudy:-0.2, rainy:-0.2, homework:-0.2, mood:0.3 };
+  // weights currently shown on the diagram (may be tweak overrides)
+  let liveWeights = Object.assign({}, weights);
+
+  let inputs = { cloudy:false, rainy:false, homework:false }; // mood always true
+  let mode = 'train';
+  let trainingTruth = null; // 'play' | 'stay' | null
+  let roundCount = 0;
+  let streak = []; // array of booleans, last N results
+  let trainedFired = false;
+
+  const LR = 0.3;
+
+  /* ---------------- Geometry ---------------- */
+  const NEURON_POS = {
+    cloudy:   {x:95,  y:65},
+    rainy:    {x:95,  y:160},
+    homework: {x:95,  y:255},
+    mood:     {x:95,  y:350},
+    output:   {x:520, y:208}
+  };
+  const NEURON_R = 34;
+  const OUTPUT_R = 44;
+
+  const svgNS = "http://www.w3.org/2000/svg";
+  const edgesLayer = document.getElementById('edgesLayer');
+  const pulsesLayer = document.getElementById('pulsesLayer');
+  const chipsLayer = document.getElementById('weightChipsLayer');
+  const neuronsLayer = document.getElementById('neuronsLayer');
+
+  function el(tag, attrs){
+    const e = document.createElementNS(svgNS, tag);
+    for(const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  /* ---------------- Build static SVG pieces ---------------- */
+  const edgeEls = {};
+  const chipEls = {};
+  const pulseEls = {};
+  const edgePaths = {}; // cached path 'd'
+
+  INPUT_DEFS.forEach(function(def){
+    const p0 = NEURON_POS[def.key];
+    const p1 = NEURON_POS.output;
+    const midX = (p0.x + p1.x) / 2 + 30;
+    const d = `M ${p0.x+NEURON_R*0.9} ${p0.y} Q ${midX} ${p1.y} ${p1.x - OUTPUT_R*0.9} ${p1.y}`;
+    const path = el('path', {
+      id: 'edge-'+def.key, d:d, class:'edge-path', stroke:'#b9c3cf', 'stroke-width':3
+    });
+    edgesLayer.appendChild(path);
+    edgeEls[def.key] = path;
+    edgePaths[def.key] = d;
+
+    // pulse dot that will travel along the path
+    const pulse = el('circle', {r:7, class:'pulse-dot', fill:'#ffd166'});
+    const animMotion = el('animateMotion', {dur:'0.9s', begin:'indefinite', fill:'freeze', rotate:'0'});
+    const mpath = el('mpath');
+    mpath.setAttributeNS('http://www.w3.org/1999/xlink','href','#edge-'+def.key);
+    animMotion.appendChild(mpath);
+    pulse.appendChild(animMotion);
+    pulsesLayer.appendChild(pulse);
+    pulseEls[def.key] = {circle:pulse, anim:animMotion};
+
+    // weight chip (group) positioned at ~55% along path, computed after layout
+    const chip = el('g', {class:'weight-chip'});
+    const rect = el('rect', {width:46, height:24, rx:12, x:-23, y:-12, fill:'#eef2f7', stroke:'#b9c3cf'});
+    const text = el('text', {x:0, y:1, fill:'#434866'});
+    text.textContent = weights[def.key].toFixed(1);
+    chip.appendChild(rect); chip.appendChild(text);
+    chipsLayer.appendChild(chip);
+    chipEls[def.key] = {group:chip, rect:rect, text:text};
+  });
+
+  // position chips using getPointAtLength now that paths are in DOM
+  function positionChips(){
+    INPUT_DEFS.forEach(function(def){
+      const path = edgeEls[def.key];
+      const len = path.getTotalLength();
+      const pt = path.getPointAtLength(len*0.58);
+      chipEls[def.key].group.setAttribute('transform', `translate(${pt.x},${pt.y})`);
+    });
+  }
+  // slight delay to ensure layout
+  requestAnimationFrame(positionChips);
+
+  /* ---------------- Neurons ---------------- */
+  const neuronEls = {};
+
+  function buildInputNeuron(def){
+    const pos = NEURON_POS[def.key];
+    const g = el('g', {class:'neuron neuron-'+def.key, transform:`translate(${pos.x},${pos.y})`});
+    const glow = el('circle', {r:NEURON_R+10, class:'neuron-glow', fill: def.bias ? '#6fd3ff' : '#ffd166'});
+    const circle = el('circle', {r:NEURON_R, class:'neuron-circle', fill: def.bias ? '#9fe0ff' : '#dfe6ee'});
+    const emoji = el('text', {class:'neuron-emoji', x:0, y:8, 'text-anchor':'middle'});
+    emoji.textContent = def.emoji;
+    const label = el('text', {class:'neuron-label', x:0, y:NEURON_R+18, 'text-anchor':'middle'});
+    const words = def.label.split(' ');
+    // wrap label into up to 2 lines
+    label.textContent = '';
+    const line1 = words.slice(0, Math.ceil(words.length/2)).join(' ');
+    const line2 = words.slice(Math.ceil(words.length/2)).join(' ');
+    const t1 = el('tspan', {x:0, dy:0}); t1.textContent = line1;
+    const t2 = el('tspan', {x:0, dy:14}); t2.textContent = line2;
+    label.appendChild(t1); if(line2) label.appendChild(t2);
+
+    g.appendChild(glow); g.appendChild(circle); g.appendChild(emoji); g.appendChild(label);
+    neuronsLayer.appendChild(g);
+    neuronEls[def.key] = {g:g, glow:glow, circle:circle};
+  }
+
+  INPUT_DEFS.forEach(buildInputNeuron);
+
+  // Output neuron
+  (function(){
+    const pos = NEURON_POS.output;
+    const g = el('g', {class:'neuron neuron-output', transform:`translate(${pos.x},${pos.y})`});
+    const glow = el('circle', {r:OUTPUT_R+16, class:'neuron-glow', fill:'#2fbf71'});
+    const circle = el('circle', {r:OUTPUT_R, class:'neuron-circle', fill:'#cfd4e0'});
+    const emoji = el('text', {class:'neuron-emoji', x:0, y:4, 'text-anchor':'middle', 'font-size':34});
+    emoji.textContent = '🤖';
+    const bubble = el('g', {class:'thinking-bubble', id:'thinkingBubble'});
+    const bRect = el('rect', {x:-58, y:-OUTPUT_R-46, width:116, height:30, rx:15, fill:'#fff', stroke:'#dfe6ee', 'stroke-width':2});
+    const bText = el('text', {x:0, y:-OUTPUT_R-27, 'text-anchor':'middle', 'font-size':13, 'font-weight':700, fill:'#565b7d'});
+    bText.textContent = 'Thinking...';
+    bubble.appendChild(bRect); bubble.appendChild(bText);
+    const label = el('text', {class:'output-badge', x:0, y:OUTPUT_R+26, fill:'#565b7d'});
+    label.textContent = 'Waiting...';
+
+    g.appendChild(glow); g.appendChild(circle); g.appendChild(emoji); g.appendChild(bubble); g.appendChild(label);
+    neuronsLayer.appendChild(g);
+    neuronEls.output = {g:g, glow:glow, circle:circle, label:label, bubble:bubble, bubbleText:bText};
+  })();
+
+  /* ---------------- Rendering helpers ---------------- */
+  function weightColor(w){
+    if (Math.abs(w) < 0.05) return '#b9c3cf';
+    return w > 0 ? '#2fbf71' : '#ff6b6b';
+  }
+  function weightWidth(w){
+    return Math.min(14, 2 + Math.abs(w)*6);
+  }
+
+  function renderWeights(wObj){
+    INPUT_DEFS.forEach(function(def){
+      const w = wObj[def.key];
+      const path = edgeEls[def.key];
+      path.setAttribute('stroke', weightColor(w));
+      path.setAttribute('stroke-width', weightWidth(w));
+      const chip = chipEls[def.key];
+      chip.text.textContent = w.toFixed(2);
+      chip.rect.setAttribute('fill', w>0? '#e3fbee' : (w<-0.05? '#ffecec' : '#eef2f7'));
+      chip.rect.setAttribute('stroke', weightColor(w));
+    });
+  }
+
+  function renderInputNeurons(){
+    INPUT_DEFS.forEach(function(def){
+      const on = def.bias ? true : !!inputs[def.key];
+      const ne = neuronEls[def.key];
+      ne.g.classList.toggle('neuron-on', on);
+      ne.circle.setAttribute('fill', on ? (def.bias? '#6fd3ff' : '#ffd166') : (def.bias? '#9fe0ff' : '#dfe6ee'));
+    });
+  }
+
+  function computeSum(wObj){
+    let s = 0;
+    INPUT_DEFS.forEach(function(def){
+      const x = def.bias ? 1 : (inputs[def.key] ? 1 : 0);
+      s += wObj[def.key] * x;
+    });
+    return s;
+  }
+
+  function renderGauge(sum){
+    const fill = document.getElementById('sumFill');
+    const pct = Math.max(-100, Math.min(100, sum*40)); // scale
+    fill.classList.toggle('pos', sum>=0);
+    if(sum >= 0){
+      fill.style.left = '50%';
+      fill.style.width = Math.abs(pct)+'%';
+    } else {
+      fill.style.width = Math.abs(pct)+'%';
+      fill.style.left = (50 - Math.abs(pct))+'%';
+    }
+    document.getElementById('sumValueLabel').textContent = 'Signal: ' + sum.toFixed(2);
+  }
+
+  function renderOutput(sum, {thinking} = {}){
+    const ne = neuronEls.output;
+    if(thinking){
+      ne.bubble.classList.add('show');
+      ne.bubbleText.textContent = 'Thinking...';
+      ne.circle.setAttribute('fill', '#cfd4e0');
+      ne.g.classList.remove('neuron-on');
+      ne.label.textContent = '...';
+      return;
+    }
+    ne.bubble.classList.remove('show');
+    const willPlay = sum >= 0;
+    ne.g.classList.add('neuron-on');
+    ne.circle.setAttribute('fill', willPlay ? '#2fbf71' : '#7b6ef6');
+    ne.glow.setAttribute('fill', willPlay ? '#2fbf71' : '#7b6ef6');
+    ne.label.setAttribute('fill', willPlay ? '#1a8a4e' : '#5243c2');
+    ne.label.textContent = willPlay ? 'Play Outside! ☀️' : 'Stay Inside 🛋️';
+    return willPlay;
+  }
+
+  function fireAllPulses(wObj){
+    INPUT_DEFS.forEach(function(def){
+      const x = def.bias ? 1 : (inputs[def.key] ? 1 : 0);
+      if(x === 0) return; // only pulse active inputs
+      const pulseObj = pulseEls[def.key];
+      const w = wObj[def.key];
+      const mag = Math.min(1, Math.abs(w)/1.5);
+      pulseObj.circle.setAttribute('r', 5 + mag*7);
+      pulseObj.circle.setAttribute('fill', weightColor(w));
+      pulseObj.circle.style.color = weightColor(w);
+      pulseObj.circle.style.opacity = 1;
+      try{ pulseObj.anim.beginElement(); }catch(e){}
+      setTimeout(function(){ pulseObj.circle.style.opacity = 0; }, 950);
+    });
+  }
+
+  /* ---------------- Weight tween animation ---------------- */
+  function animateWeights(fromW, toW, duration, onDone){
+    const start = performance.now();
+    function step(now){
+      const t = Math.min(1, (now-start)/duration);
+      const eased = t<0.5 ? 2*t*t : -1+(4-2*t)*t; // easeInOutQuad
+      const cur = {};
+      INPUT_DEFS.forEach(function(def){
+        cur[def.key] = fromW[def.key] + (toW[def.key]-fromW[def.key])*eased;
+      });
+      renderWeights(cur);
+      if(t < 1){ requestAnimationFrame(step); }
+      else { renderWeights(toW); if(onDone) onDone(); }
+    }
+    requestAnimationFrame(step);
+  }
+
+  /* ---------------- Question row builders ---------------- */
+  function buildQuestionRows(container, defsSubset, onChange){
+    container.innerHTML = '';
+    defsSubset.forEach(function(def){
+      const row = document.createElement('div');
+      row.className = 'question-row';
+      row.innerHTML = `
+        <div class="q-label"><span class="q-emoji">${def.emoji}</span>${def.label}</div>
+        <div class="switch" data-key="${def.key}">
+          <span class="yn yes">YES</span><span class="yn no">NO</span>
+          <div class="knob"></div>
+        </div>`;
+      container.appendChild(row);
+      const sw = row.querySelector('.switch');
+      function sync(){ sw.classList.toggle('on', !!inputs[def.key]); }
+      sync();
+      sw.addEventListener('click', function(){
+        inputs[def.key] = !inputs[def.key];
+        sync();
+        renderInputNeurons();
+        if(onChange) onChange();
+        document.querySelectorAll('.switch[data-key="'+def.key+'"]').forEach(function(other){
+          other.classList.toggle('on', !!inputs[def.key]);
+        });
+      });
+    });
+  }
+
+  const nonBiasDefs = INPUT_DEFS.filter(function(d){return !d.bias;});
+
+  function refreshAllQuestionUIs(){
+    buildQuestionRows(document.getElementById('questionsTrain'), nonBiasDefs, liveUpdateIfTweakIsh);
+    buildQuestionRows(document.getElementById('questionsTest'), nonBiasDefs, liveUpdateIfTweakIsh);
+    buildQuestionRows(document.getElementById('questionsTweak'), nonBiasDefs, function(){ renderTweakLive(); });
+  }
+
+  function liveUpdateIfTweakIsh(){ /* no-op for train/test; kept for symmetry */ }
+
+  /* ---------------- Tweak sliders ---------------- */
+  const sliderContainer = document.getElementById('slidersTweak');
+  const sliderEls = {};
+  INPUT_DEFS.forEach(function(def){
+    const card = document.createElement('div');
+    card.className = 'slider-card';
+    card.innerHTML = `
+      <div class="top"><span>${def.emoji} ${def.label}</span><span class="slider-val" id="val-${def.key}">0.00</span></div>
+      <input type="range" min="-3" max="3" step="0.1" value="0" id="slider-${def.key}">`;
+    sliderContainer.appendChild(card);
+    sliderEls[def.key] = card.querySelector('input');
+    sliderEls[def.key].addEventListener('input', function(){
+      liveWeights[def.key] = parseFloat(this.value);
+      renderTweakLive();
+    });
+  });
+
+  function setSliderUIFrom(wObj){
+    INPUT_DEFS.forEach(function(def){
+      sliderEls[def.key].value = wObj[def.key];
+      updateSliderValLabel(def.key, wObj[def.key]);
+    });
+  }
+  function updateSliderValLabel(key, w){
+    const lab = document.getElementById('val-'+key);
+    lab.textContent = w.toFixed(2);
+    lab.style.background = weightColor(w);
+  }
+
+  function renderTweakLive(){
+    INPUT_DEFS.forEach(function(def){ updateSliderValLabel(def.key, liveWeights[def.key]); });
+    renderWeights(liveWeights);
+    renderInputNeurons();
+    const sum = computeSum(liveWeights);
+    renderGauge(sum);
+    renderOutput(sum);
+    fireAllPulses(liveWeights);
+  }
+
+  /* ---------------- Mode switching ---------------- */
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const modePanels = {
+    train: document.getElementById('panel-train'),
+    test: document.getElementById('panel-test'),
+    tweak: document.getElementById('panel-tweak')
+  };
+  tabBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      tabBtns.forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      Object.keys(modePanels).forEach(function(k){ modePanels[k].classList.remove('active'); });
+      mode = btn.dataset.mode;
+      modePanels[mode].classList.add('active');
+
+      if(mode === 'train' || mode === 'test'){
+        liveWeights = Object.assign({}, weights);
+        renderWeights(liveWeights);
+        renderInputNeurons();
+        const sum = computeSum(liveWeights);
+        renderGauge(sum);
+        renderOutput(sum, {thinking:false});
+      } else if(mode === 'tweak'){
+        setSliderUIFrom(liveWeights);
+        renderTweakLive();
+      }
+    });
+  });
+
+  /* ---------------- Truth buttons (train mode) ---------------- */
+  const truthPlayBtn = document.getElementById('truthPlay');
+  const truthStayBtn = document.getElementById('truthStay');
+  truthPlayBtn.addEventListener('click', function(){
+    trainingTruth = 'play';
+    truthPlayBtn.classList.add('selected');
+    truthStayBtn.classList.remove('selected');
+  });
+  truthStayBtn.addEventListener('click', function(){
+    trainingTruth = 'stay';
+    truthStayBtn.classList.add('selected');
+    truthPlayBtn.classList.remove('selected');
+  });
+
+  /* ---------------- Feedback / streak UI ---------------- */
+  function setFeedback(elm, text, kind){
+    elm.textContent = text;
+    elm.classList.remove('correct','wrong','info');
+    elm.classList.add(kind || 'info');
+  }
+
+  function pushStreak(correct){
+    streak.push(correct);
+    if(streak.length > 8) streak.shift();
+    const row = document.getElementById('streakRow');
+    row.innerHTML = '';
+    streak.forEach(function(ok){
+      const pip = document.createElement('div');
+      pip.className = 'pip ' + (ok ? 'correct' : 'wrong');
+      pip.textContent = ok ? '✓' : '✗';
+      row.appendChild(pip);
+    });
+  }
+
+  function confettiBurst(){
+    const colors = ['#ff6b6b','#ffd166','#2fbf71','#4ea8ff','#7b6ef6','#ff8fab'];
+    for(let i=0;i<46;i++){
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = Math.random()*100+'vw';
+      piece.style.background = colors[Math.floor(Math.random()*colors.length)];
+      piece.style.animationDuration = (2.2 + Math.random()*1.6)+'s';
+      piece.style.opacity = (0.7+Math.random()*0.3).toString();
+      document.body.appendChild(piece);
+      setTimeout(function(){ piece.remove(); }, 4200);
+    }
+  }
+
+  /* ---------------- Train action ---------------- */
+  const teachBtn = document.getElementById('teachBtn');
+  const trainFeedback = document.getElementById('trainFeedback');
+
+  teachBtn.addEventListener('click', function(){
+    if(!trainingTruth){
+      setFeedback(trainFeedback, "First tap what YOU would really do today! 👆", 'info');
+      return;
+    }
+    teachBtn.disabled = true;
+
+    // thinking animation
+    renderOutput(null, {thinking:true});
+    fireAllPulses(weights);
+
+    setTimeout(function(){
+      const sum = computeSum(weights);
+      const predictedPlay = sum >= 0;
+      renderGauge(sum);
+      const willPlay = renderOutput(sum, {thinking:false});
+
+      const targetPlay = trainingTruth === 'play';
+      const correct = predictedPlay === targetPlay;
+      roundCount++;
+      document.getElementById('roundCount').textContent = roundCount;
+      pushStreak(correct);
+
+      if(correct){
+        setFeedback(trainFeedback, "🎉 Robo-Buddy guessed exactly what you'd do! Nice brain!", 'correct');
+      } else {
+        setFeedback(trainFeedback, "🤔 Robo-Buddy guessed wrong — adjusting its weights now...", 'wrong');
+      }
+
+      // perceptron learning update
+      const error = (targetPlay ? 1 : 0) - (predictedPlay ? 1 : 0);
+      const newWeights = Object.assign({}, weights);
+      if(error !== 0){
+        INPUT_DEFS.forEach(function(def){
+          const x = def.bias ? 1 : (inputs[def.key] ? 1 : 0);
+          let nw = weights[def.key] + LR*error*x;
+          nw = Math.max(-3, Math.min(3, nw));
+          newWeights[def.key] = nw;
+        });
+      }
+
+      setTimeout(function(){
+        const oldWeights = Object.assign({}, weights);
+        weights = newWeights;
+        liveWeights = Object.assign({}, weights);
+        animateWeights(oldWeights, weights, 850, function(){
+          teachBtn.disabled = false;
+          // check "trained" streak: last 5 correct
+          const last5 = streak.slice(-5);
+          if(last5.length === 5 && last5.every(Boolean) && !trainedFired){
+            trainedFired = true;
+            document.getElementById('trainedBanner').classList.add('show');
+            confettiBurst();
+          } else if (!(last5.length===5 && last5.every(Boolean))) {
+            trainedFired = false;
+            document.getElementById('trainedBanner').classList.remove('show');
+          }
+        });
+      }, error !== 0 ? 650 : 150);
+
+    }, 950);
+  });
+
+  /* ---------------- Test action ---------------- */
+  const askBtn = document.getElementById('askBtn');
+  const testFeedback = document.getElementById('testFeedback');
+  askBtn.addEventListener('click', function(){
+    askBtn.disabled = true;
+    renderOutput(null, {thinking:true});
+    fireAllPulses(weights);
+    setFeedback(testFeedback, "Robo-Buddy is thinking it over...", 'info');
+    setTimeout(function(){
+      const sum = computeSum(weights);
+      renderGauge(sum);
+      const willPlay = renderOutput(sum, {thinking:false});
+      const mag = Math.abs(sum);
+      let confidence = mag < 0.3 ? "but isn't very sure 🤷" : (mag < 1 ? "and feels pretty sure! 🙂" : "and feels SUPER sure! 😎");
+      setFeedback(testFeedback,
+        willPlay ? ("Robo-Buddy says: Play Outside! ☀️ " + confidence)
+                 : ("Robo-Buddy says: Stay Inside! 🛋️ " + confidence),
+        willPlay ? 'correct' : 'info');
+      askBtn.disabled = false;
+    }, 950);
+  });
+
+  /* ---------------- Tweak resets ---------------- */
+  document.getElementById('resetLearned').addEventListener('click', function(){
+    liveWeights = Object.assign({}, weights);
+    setSliderUIFrom(liveWeights);
+    renderTweakLive();
+    setFeedback(document.getElementById('tweakFeedback'), "Back to what Robo-Buddy actually learned!", 'info');
+  });
+  document.getElementById('resetZero').addEventListener('click', function(){
+    INPUT_DEFS.forEach(function(def){ liveWeights[def.key] = 0; });
+    setSliderUIFrom(liveWeights);
+    renderTweakLive();
+    setFeedback(document.getElementById('tweakFeedback'), "All weights zeroed — now Robo-Buddy is a blank slate!", 'info');
+  });
+
+  /* ---------------- Init ---------------- */
+  refreshAllQuestionUIs();
+  renderWeights(weights);
+  renderInputNeurons();
+  (function initOutput(){
+    const sum = computeSum(weights);
+    renderGauge(sum);
+    renderOutput(sum, {thinking:false});
+  })();
+  setSliderUIFrom(liveWeights);
+
+})();
+</script>
+</body>
+</html>
