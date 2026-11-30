@@ -340,16 +340,17 @@
     <!-- ---------------- TAB: App Maker ---------------- -->
     <section class="tab-view" id="tab-maker">
       <div class="panel">
-        <h2>App Maker <span class="muted-note">— paste the HTML your AI gave you and run it right here</span></h2>
+        <h2>App Maker <span class="muted-note">— paste the HTML your AI gave you, test it here, then host it so you can share it</span></h2>
         <div class="maker-grid">
           <div>
             <textarea id="paste-code" placeholder="Paste the full HTML code your AI generated here..."></textarea>
             <div style="display:flex; gap:10px; margin-top:10px; flex-wrap: wrap;">
               <button class="primary" id="btn-run-app">▶ Run</button>
-              <input id="save-app-name" placeholder="Name this app to save it..." style="max-width:220px;" />
-              <button class="ghost" id="btn-save-app">💾 Save</button>
+              <input id="save-app-name" placeholder="Name this app..." style="max-width:220px;" />
+              <button class="ghost" id="btn-upload-app">⬆️ Upload &amp; Host</button>
             </div>
-            <div class="saved-apps" id="saved-apps-list"></div>
+            <p style="color:var(--muted); font-size:12px; margin:6px 0 0;">Max file size: 1 MB. Hosted files are public to anyone with the link.</p>
+            <div class="saved-apps" id="hosted-apps-list"></div>
           </div>
           <div>
             <iframe id="app-frame" sandbox="allow-scripts allow-forms allow-modals"></iframe>
@@ -368,6 +369,10 @@
    ============================================================ */
 const SUPABASE_URL = "https://yvnnyjvsyfiyvvjfwclg.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_U0Lt849o1CGXO6rPp0J1Ag_oD5WxP3a";
+// Public base URL of the Cloudflare R2 bucket that hosts student-built
+// frontends uploaded from the App Maker tab (see the file-manager Edge
+// Function). Files are served directly from here, e.g. ${PUBLIC_BUCKET_URL}/<key>.html
+const PUBLIC_BUCKET_URL = "https://pub-f87d1a2045ce471e92b38057afcf3b65.r2.dev";
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -438,8 +443,6 @@ document.getElementById("btn-signup").onclick = async () => {
 };
 
 document.getElementById("btn-logout").onclick = async () => {
-  // Clear per-session app-maker drafts on logout, as requested.
-  clearSavedApps();
   await sb.auth.signOut();
 };
 
@@ -463,7 +466,7 @@ async function showApp() {
   document.getElementById("view-app").classList.add("active");
   document.getElementById("user-email").textContent = currentUser.email;
   await loadTables();
-  renderSavedApps();
+  await loadHostedApps();
 }
 
 /* ---------------------------- Tabs ---------------------------- */
@@ -718,18 +721,20 @@ function renderSchema() {
   text += `I have a Supabase backend already set up. Please build me a frontend (plain HTML/CSS/JS, using the Supabase JS client) that works with it.\n\n`;
   text += `SUPABASE_URL = "${SUPABASE_URL}"\n`;
   text += `SUPABASE_ANON_KEY = "${SUPABASE_ANON_KEY}"\n\n`;
-  text += `IMPORTANT - how login works here: my code will run inside an iframe that, before your code runs, already defines:\n`;
-  text += `  window.PARENT_SESSION = { access_token: "...", refresh_token: "..." }\n`;
-  text += `Right after creating your Supabase client, and BEFORE any select/insert/update/delete, you must run:\n`;
-  text += `  await supabaseClient.auth.setSession({\n`;
-  text += `    access_token: window.PARENT_SESSION.access_token,\n`;
-  text += `    refresh_token: window.PARENT_SESSION.refresh_token\n`;
-  text += `  });\n`;
-  text += `and wait for it to finish (check it didn't return an error) before touching the database. ` +
-          `Do NOT rely on supabaseClient.auth.getSession() finding an existing session on its own - there isn't one ` +
-          `until you call setSession with window.PARENT_SESSION. My tables are protected by Row Level Security, ` +
-          `so skipping this step (or calling it after a database request) causes every request to fail with a ` +
-          `"permission denied" / RLS error, even though the backend itself is working fine.\n\n`;
+  text += `IMPORTANT - this must be a fully standalone, self-contained HTML file with no dependency on any parent page. ` +
+          `It will be hosted and opened entirely on its own (NOT inside an iframe), so it needs to handle its own login from scratch:\n`;
+  text += `  1. Create your own Supabase client in this page using the SUPABASE_URL and SUPABASE_ANON_KEY above.\n`;
+  text += `  2. On page load, call supabaseClient.auth.getSession() to check whether the user already has a valid ` +
+          `session (e.g. they signed in earlier in this browser). If they do, skip straight to the app UI.\n`;
+  text += `  3. If there is no existing session, show a simple sign-in form (email + password) and call ` +
+          `supabaseClient.auth.signInWithPassword({ email, password }) when it's submitted. Only once that succeeds ` +
+          `(no error) should the app UI be shown.\n`;
+  text += `  4. Also listen for supabaseClient.auth.onAuthStateChange so the UI reacts correctly if the session ends.\n`;
+  text += `  5. Include a "Log out" control that calls supabaseClient.auth.signOut() and returns to the sign-in form.\n`;
+  text += `Do NOT assume a session already exists and do NOT expect any variable to be injected from a parent window - ` +
+          `this page must work completely on its own when opened directly, from any URL, at any time. My tables are ` +
+          `protected by Row Level Security, so every database call must happen only after the user is actually signed ` +
+          `in via the steps above, or it will fail with a "permission denied" / RLS error.\n\n`;
   text += `My tables:\n\n`;
 
   myTables.forEach((t) => {
@@ -801,58 +806,77 @@ document.getElementById("btn-run-app").onclick = () => {
   runInFrame(document.getElementById("paste-code").value);
 };
 
-function savedAppsKey() {
-  return `sandbox_apps_${currentUser?.id || "anon"}`;
+/* ---------------------------- App Hosting (Cloudflare R2) ---------------------------- */
+
+const MAX_UPLOAD_BYTES = 1 * 1024 * 1024; // 1 MB — mirrors the server-side check in file-manager.
+
+async function loadHostedApps() {
+  const { data, error } = await sb.from("app_files").select("*").order("created_at", { ascending: false });
+  if (error) { toast(error.message, "err"); return; }
+  renderHostedApps(data || []);
 }
 
-function getSavedApps() {
-  try { return JSON.parse(localStorage.getItem(savedAppsKey()) || "{}"); }
-  catch { return {}; }
-}
-
-function setSavedApps(obj) {
-  localStorage.setItem(savedAppsKey(), JSON.stringify(obj));
-}
-
-function clearSavedApps() {
-  if (currentUser) localStorage.removeItem(savedAppsKey());
-}
-
-document.getElementById("btn-save-app").onclick = () => {
-  const name = document.getElementById("save-app-name").value.trim();
-  const code = document.getElementById("paste-code").value;
-  if (!name) return toast("Give your app a name first.", "err");
-  if (!code) return toast("Nothing to save yet.", "err");
-  const apps = getSavedApps();
-  apps[name] = code;
-  setSavedApps(apps);
-  document.getElementById("save-app-name").value = "";
-  toast(`Saved "${name}".`, "ok");
-  renderSavedApps();
-};
-
-function renderSavedApps() {
-  const list = document.getElementById("saved-apps-list");
-  const apps = getSavedApps();
+function renderHostedApps(files) {
+  const list = document.getElementById("hosted-apps-list");
   list.innerHTML = "";
-  Object.keys(apps).forEach((name) => {
+  files.forEach((f) => {
+    const publicUrl = `${PUBLIC_BUCKET_URL}/${f.object_key}`;
     const pill = document.createElement("div");
     pill.className = "saved-app-pill";
-    pill.innerHTML = `<span>${escapeHtml(name)}</span>
-      <button class="ghost small load-btn">Load</button>
+    pill.innerHTML = `<span>${escapeHtml(f.display_name)}</span>
+      <button class="ghost small open-btn">Open</button>
+      <button class="ghost small copy-btn">Copy link</button>
       <button class="danger small del-btn">✕</button>`;
-    pill.querySelector(".load-btn").onclick = () => {
-      document.getElementById("paste-code").value = apps[name];
-      runInFrame(apps[name]);
+    pill.querySelector(".open-btn").onclick = () => window.open(publicUrl, "_blank", "noopener");
+    pill.querySelector(".copy-btn").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(publicUrl);
+        toast("Link copied!", "ok");
+      } catch {
+        toast("Couldn't copy automatically — copy the link manually.", "err");
+      }
     };
-    pill.querySelector(".del-btn").onclick = () => {
-      delete apps[name];
-      setSavedApps(apps);
-      renderSavedApps();
+    pill.querySelector(".del-btn").onclick = async () => {
+      if (!confirm(`Delete hosted app "${f.display_name}"? This can't be undone.`)) return;
+      try {
+        await callFunction("file-manager", { action: "delete", id: f.id });
+        toast("Deleted.", "ok");
+        await loadHostedApps();
+      } catch (err) {
+        toast(err.message, "err");
+      }
     };
     list.appendChild(pill);
   });
 }
+
+document.getElementById("btn-upload-app").onclick = async () => {
+  const name = document.getElementById("save-app-name").value.trim();
+  const code = document.getElementById("paste-code").value;
+  if (!name) return toast("Give your app a name first.", "err");
+  if (!code) return toast("Nothing to upload yet.", "err");
+
+  const byteLength = new TextEncoder().encode(code).byteLength;
+  if (byteLength > MAX_UPLOAD_BYTES) {
+    return toast(`That file is ${(byteLength / 1024).toFixed(0)} KB — the limit is 1 MB.`, "err");
+  }
+
+  const btn = document.getElementById("btn-upload-app");
+  const originalLabel = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = "Uploading...";
+  try {
+    const result = await callFunction("file-manager", { action: "upload", html: code, display_name: name });
+    document.getElementById("save-app-name").value = "";
+    toast(`Hosted "${result.display_name}"! 🎉`, "ok");
+    await loadHostedApps();
+  } catch (err) {
+    toast(err.message, "err");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = originalLabel;
+  }
+};
 </script>
 </body>
 </html>
