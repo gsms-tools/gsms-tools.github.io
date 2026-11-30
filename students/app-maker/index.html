@@ -329,6 +329,10 @@
     <!-- ---------------- TAB: Schema for AI ---------------- -->
     <section class="tab-view" id="tab-schema">
       <div class="panel">
+        <h2>Choose tables to share with AI <span class="muted-note">— only the tables you check below are included in the prompt</span></h2>
+        <div class="tables-grid" id="schema-tables-grid"></div>
+      </div>
+      <div class="panel">
         <h2>Give this to an AI <span class="muted-note">— copy and paste it to any AI chat to get a frontend built for you</span></h2>
         <div class="copy-row">
           <button class="primary small" id="btn-copy-schema">Copy for AI</button>
@@ -386,6 +390,12 @@ const COLUMN_TYPES = [
 let currentUser = null;
 let myTables = [];          // rows from app_tables
 let activeTable = null;     // currently open table row
+
+// Which tables the student has chosen to share with the AI in the
+// "Schema for AI" tab. Keyed by table id. New tables default to
+// selected (seenSchemaTableIds tracks which ids we've already defaulted).
+let selectedSchemaTableIds = new Set();
+let seenSchemaTableIds = new Set();
 
 /* ---------------------------- Helpers ---------------------------- */
 
@@ -477,7 +487,7 @@ document.querySelectorAll(".tab-btn").forEach((btn) => {
     document.querySelectorAll(".tab-view").forEach((v) => v.classList.remove("active"));
     btn.classList.add("active");
     document.getElementById(`tab-${btn.dataset.tab}`).classList.add("active");
-    if (btn.dataset.tab === "schema") renderSchema();
+    if (btn.dataset.tab === "schema") { renderSchemaTableSelect(); renderSchema(); }
   };
 });
 
@@ -708,10 +718,59 @@ function renderDataGrid(table, rows) {
 
 /* ---------------------------- Schema for AI ---------------------------- */
 
+// Renders the checkbox grid that lets the student choose which tables get
+// shared with the AI. Any table the student hasn't seen before in this
+// selector defaults to selected, so the prompt still includes everything
+// by default until they deliberately uncheck something.
+function renderSchemaTableSelect() {
+  const grid = document.getElementById("schema-tables-grid");
+  if (!grid) return;
+
+  myTables.forEach((t) => {
+    if (!seenSchemaTableIds.has(t.id)) {
+      seenSchemaTableIds.add(t.id);
+      selectedSchemaTableIds.add(t.id);
+    }
+  });
+
+  if (myTables.length === 0) {
+    grid.innerHTML = `<div class="empty-state">Create a table first to choose what to share with the AI.</div>`;
+    return;
+  }
+
+  grid.innerHTML = myTables.map((t) => {
+    const checked = selectedSchemaTableIds.has(t.id) ? "checked" : "";
+    return `
+      <label class="table-card" style="display:flex; align-items:flex-start; gap:10px;">
+        <input type="checkbox" class="schema-table-checkbox" data-id="${t.id}" ${checked} style="width:auto; margin-top:3px;" />
+        <span>
+          <div class="name">🗂️ ${escapeHtml(t.display_name)}</div>
+          <div class="meta">${t.columns.length} column${t.columns.length === 1 ? "" : "s"}</div>
+        </span>
+      </label>
+    `;
+  }).join("");
+
+  grid.querySelectorAll(".schema-table-checkbox").forEach((cb) => {
+    cb.onchange = () => {
+      const id = cb.dataset.id;
+      if (cb.checked) selectedSchemaTableIds.add(id);
+      else selectedSchemaTableIds.delete(id);
+      renderSchema();
+    };
+  });
+}
+
 function renderSchema() {
   const out = document.getElementById("schema-output");
   if (myTables.length === 0) {
     out.textContent = "Create a table first to see its details here.";
+    return;
+  }
+
+  const tablesToInclude = myTables.filter((t) => selectedSchemaTableIds.has(t.id));
+  if (tablesToInclude.length === 0) {
+    out.textContent = "Select at least one table above to generate the prompt.";
     return;
   }
 
@@ -761,7 +820,7 @@ function renderSchema() {
           `in via the steps above, or it will fail with a "permission denied" / RLS error.\n\n`;
   text += `My tables:\n\n`;
 
-  myTables.forEach((t) => {
+  tablesToInclude.forEach((t) => {
     text += `Table: ${t.physical_name}  (I call this "${t.display_name}" in my app)\n`;
     text += `Columns:\n`;
     text += `  - id (unique identifier, auto-generated)\n`;
