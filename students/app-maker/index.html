@@ -722,15 +722,39 @@ function renderSchema() {
   text += `SUPABASE_URL = "${SUPABASE_URL}"\n`;
   text += `SUPABASE_ANON_KEY = "${SUPABASE_ANON_KEY}"\n\n`;
   text += `IMPORTANT - this must be a fully standalone, self-contained HTML file with no dependency on any parent page. ` +
-          `It will be hosted and opened entirely on its own (NOT inside an iframe), so it needs to handle its own login from scratch:\n`;
-  text += `  1. Create your own Supabase client in this page using the SUPABASE_URL and SUPABASE_ANON_KEY above.\n`;
-  text += `  2. On page load, call supabaseClient.auth.getSession() to check whether the user already has a valid ` +
-          `session (e.g. they signed in earlier in this browser). If they do, skip straight to the app UI.\n`;
-  text += `  3. If there is no existing session, show a simple sign-in form (email + password) and call ` +
+          `It will be hosted and opened entirely on its own (as its own page), so it needs to handle its own login from scratch. ` +
+          `It also needs to keep working when I test it inside this tool's own sandboxed preview iframe, which does NOT allow ` +
+          `access to window.localStorage - so please follow these steps exactly:\n\n`;
+  text += `1. Create your Supabase client using a storage wrapper that falls back to a plain in-memory store if ` +
+          `localStorage isn't reachable (this only happens inside the sandboxed preview - a normal browser tab always has ` +
+          `localStorage, so the page will persist sessions normally once it's actually hosted). Use exactly this pattern:\n\n`;
+  text += `  const memoryStore = {};\n`;
+  text += `  function safeStorage() {\n`;
+  text += `    try {\n`;
+  text += `      const k = "__storage_test__";\n`;
+  text += `      window.localStorage.setItem(k, "1");\n`;
+  text += `      window.localStorage.removeItem(k);\n`;
+  text += `      return window.localStorage;\n`;
+  text += `    } catch (e) {\n`;
+  text += `      return {\n`;
+  text += `        getItem: (key) => (key in memoryStore ? memoryStore[key] : null),\n`;
+  text += `        setItem: (key, value) => { memoryStore[key] = value; },\n`;
+  text += `        removeItem: (key) => { delete memoryStore[key]; },\n`;
+  text += `      };\n`;
+  text += `    }\n`;
+  text += `  }\n\n`;
+  text += `  const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {\n`;
+  text += `    auth: { storage: safeStorage(), persistSession: true, autoRefreshToken: true }\n`;
+  text += `  });\n\n`;
+  text += `Do not let the library pick its own default storage - always pass this storage option explicitly, or the ` +
+          `client itself can throw while being created inside the sandboxed preview, before your code ever runs.\n\n`;
+  text += `2. On page load, call supabaseClient.auth.getSession() to check whether the user already has a valid ` +
+          `session. If they do, skip straight to the app UI.\n`;
+  text += `3. If there is no existing session, show a simple sign-in form (email + password) and call ` +
           `supabaseClient.auth.signInWithPassword({ email, password }) when it's submitted. Only once that succeeds ` +
           `(no error) should the app UI be shown.\n`;
-  text += `  4. Also listen for supabaseClient.auth.onAuthStateChange so the UI reacts correctly if the session ends.\n`;
-  text += `  5. Include a "Log out" control that calls supabaseClient.auth.signOut() and returns to the sign-in form.\n`;
+  text += `4. Also listen for supabaseClient.auth.onAuthStateChange so the UI reacts correctly if the session ends.\n`;
+  text += `5. Include a "Log out" control that calls supabaseClient.auth.signOut() and returns to the sign-in form.\n\n`;
   text += `Do NOT assume a session already exists and do NOT expect any variable to be injected from a parent window - ` +
           `this page must work completely on its own when opened directly, from any URL, at any time. My tables are ` +
           `protected by Row Level Security, so every database call must happen only after the user is actually signed ` +
