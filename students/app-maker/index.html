@@ -739,10 +739,10 @@ function renderSchemaTableSelect() {
   }
 
   grid.innerHTML = myTables.map((t) => {
-    const checked = selectedSchemaTableIds.has(String(t.id)) ? "checked" : "";
+    const checked = selectedSchemaTableIds.has(String(t.physical_name)) ? "checked" : "";
     return `
       <label class="table-card" style="display:flex; align-items:flex-start; gap:10px;">
-        <input type="checkbox" class="schema-table-checkbox" data-id="${t.id}" ${checked} style="width:auto; margin-top:3px;" />
+        <input type="checkbox" class="schema-table-checkbox" data-id="${t.physical_name}" ${checked} style="width:auto; margin-top:3px;" />
         <span>
           <div class="name">🗂️ ${escapeHtml(t.display_name)}</div>
           <div class="meta">${t.columns.length} column${t.columns.length === 1 ? "" : "s"}</div>
@@ -768,7 +768,7 @@ function renderSchema() {
     return;
   }
 
-  const tablesToInclude = myTables.filter((t) => selectedSchemaTableIds.has(String(t.id)));
+  const tablesToInclude = myTables.filter((t) => selectedSchemaTableIds.has(t.physical_name));
   if (tablesToInclude.length === 0) {
     out.textContent = "Select at least one table above to generate the prompt.";
     return;
