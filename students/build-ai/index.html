@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build-a-Brain! Train Your Own Mini Robot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky1:#aee9ff;
+    --sky2:#e9fbff;
+    --sun-glow:#fff7d6;
+    --sun:#ffd166;
+    --ink:#2b2d42;
+    --text-soft:#51577a;
+    --text-sub:#565b7d;
+    --card:#ffffff;
+    --card-edge:#dfeefc;
+    --row-bg:#f6f9fc;
+    --row-border:#e8eef4;
+    --pos:#2fbf71;
+    --neg:#ff6b6b;
+    --play:#2fbf71;
+    --stay:#7b6ef6;
+    --accent:#ff8fab;
+    --neuron-off:#dfe6ee;
+    --bias-off:#9fe0ff;
+    --bias-on:#6fd3ff;
+    --chip-neutral-bg:#eef2f7;
+    --chip-neutral-stroke:#b9c3cf;
+    --chip-pos-bg:#e3fbee;
+    --chip-neg-bg:#ffecec;
+    --chip-text:#434866;
+    --gauge-track:#eef2f7;
+    --gauge-border:#dfe6ee;
+    --gauge-tick:#c3cad6;
+    --switch-off:#d7dee7;
+    --switch-off-border:#c6cfda;
+    --cloud-fill:#ffffff;
+    --cloud-op:0.55;
+    --shadow: 0 10px 25px rgba(43,45,66,0.12);
+    --tab-bg:#ffffffc0;
+    font-size:16px;
+  }
+  html[data-theme="dark"]{
+    --sky1:#161a2e;
+    --sky2:#1b2038;
+    --sun-glow:#242a46;
+    --ink:#eef1fb;
+    --text-soft:#aab2cf;
+    --text-sub:#c3c9e6;
+    --card:#242a3d;
+    --card-edge:#343c58;
+    --row-bg:#1d2232;
+    --row-border:#343c58;
+    --neuron-off:#3a4260;
+    --bias-off:#2b4a66;
+    --bias-on:#3f7fae;
+    --chip-neutral-bg:#2a3047;
+    --chip-neutral-stroke:#4a5270;
+    --chip-pos-bg:#153a28;
+    --chip-neg-bg:#3a1d1d;
+    --chip-text:#dfe3f5;
+    --gauge-track:#1d2232;
+    --gauge-border:#343c58;
+    --gauge-tick:#4a5270;
+    --switch-off:#3a4260;
+    --switch-off-border:#4a5270;
+    --cloud-fill:#2a3047;
+    --cloud-op:0.35;
+    --shadow: 0 10px 25px rgba(0,0,0,0.35);
+    --tab-bg:#242a3dcc;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Nunito', 'Baloo 2', sans-serif;
+    background:
+      radial-gradient(circle at 10% 0%, var(--sun-glow) 0%, transparent 45%),
+      linear-gradient(180deg, var(--sky1) 0%, var(--sky2) 55%, var(--sky2) 100%);
+    min-height:100vh;
+    color:var(--ink);
+    overflow-x:hidden;
+    position:relative;
+    transition: background .3s ease, color .3s ease;
+  }
+
+  .cloud-deco{
+    position:absolute; top:0; left:0; width:100%; height:100%;
+    pointer-events:none; overflow:hidden; z-index:0;
+  }
+  .cloud-deco svg{position:absolute; opacity:var(--cloud-op);}
+  .cloud-deco path{fill:var(--cloud-fill); transition: fill .3s ease;}
+  .c1{top:4%; left:3%; width:120px; animation: drift 38s linear infinite;}
+  .c2{top:12%; right:6%; width:90px; animation: drift 46s linear infinite reverse;}
+  .c3{top:65%; left:-4%; width:150px; animation: drift 55s linear infinite;}
+  @keyframes drift{
+    0%{transform:translateX(0);}
+    50%{transform:translateX(40px);}
+    100%{transform:translateX(0);}
+  }
+
+  .wrap{
+    position:relative; z-index:1;
+    max-width:1180px; margin:0 auto; padding:20px 18px 60px;
+  }
+
+  header{ text-align:center; margin-bottom:18px; position:relative; }
+  .theme-toggle{
+    position:absolute; top:0; right:0;
+    width:44px; height:44px; border-radius:50%;
+    border:3px solid var(--card); background:var(--card);
+    box-shadow: var(--shadow); cursor:pointer; font-size:1.2rem;
+    display:flex; align-items:center; justify-content:center;
+  }
+  header h1{
+    font-family:'Baloo 2', sans-serif;
+    font-size:clamp(1.6rem, 3.6vw, 2.6rem);
+    margin:6px 0 2px;
+    color:var(--ink);
+  }
+  header p{
+    margin:0 auto;
+    max-width:620px;
+    font-weight:700;
+    color:var(--text-soft);
+    font-size:clamp(0.85rem, 1.6vw, 1.05rem);
+  }
+  .mascot{
+    width:72px; height:72px; margin:0 auto 4px;
+    animation: bob 3.2s ease-in-out infinite;
+  }
+  @keyframes bob{
+    0%,100%{transform:translateY(0) rotate(-2deg);}
+    50%{transform:translateY(-10px) rotate(2deg);}
+  }
+
+  .tabs{
+    display:flex; justify-content:center; gap:10px;
+    margin: 18px 0 20px;
+    flex-wrap:wrap;
+  }
+  .tab-btn{
+    font-family:'Baloo 2', sans-serif;
+    font-size:1rem;
+    font-weight:700;
+    padding:10px 20px;
+    border-radius:999px;
+    border:3px solid var(--card);
+    background:var(--tab-bg);
+    color:var(--text-sub);
+    cursor:pointer;
+    box-shadow: var(--shadow);
+    transition: transform .15s ease, background .25s ease, color .25s ease, opacity .2s ease;
+    display:flex; align-items:center; gap:8px;
+  }
+  .tab-btn:hover{transform:translateY(-2px) scale(1.03);}
+  .tab-btn.active{
+    background: linear-gradient(135deg, #ffd166, #ff8fab);
+    color:#fff;
+    border-color:#fff;
+  }
+  .tab-btn.locked{opacity:0.5; cursor:not-allowed;}
+  .tab-btn.locked:hover{transform:none;}
+
+  .stage{
+    display:grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap:22px;
+    align-items:start;
+  }
+  @media (max-width: 900px){
+    .stage{grid-template-columns: 1fr;}
+  }
+
+  .panel{
+    background: var(--card);
+    border-radius:26px;
+    box-shadow: var(--shadow);
+    border: 3px solid var(--card-edge);
+    padding:18px;
+    position:relative;
+    transition: background .3s ease, border-color .3s ease;
+  }
+
+  .panel h2{
+    font-family:'Baloo 2', sans-serif;
+    margin:0 0 10px;
+    font-size:1.15rem;
+    color:var(--ink);
+    display:flex; align-items:center; gap:8px;
+  }
+
+  .network-card{min-height:430px;}
+  #netSvg{width:100%; height:auto; display:block;}
+
+  .neuron-circle{
+    stroke-width:4;
+    stroke:var(--card);
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.12));
+    transition: fill .4s ease, filter .4s ease, stroke .3s ease;
+  }
+  .neuron-glow{
+    opacity:0;
+    transition: opacity .4s ease;
+  }
+  .neuron-on .neuron-glow{opacity:0.55;}
+  .neuron-label{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size:12px;
+    fill:var(--ink);
+  }
+  .neuron-emoji{font-size:24px;}
+  .edge-path{
+    fill:none;
+    stroke-linecap:round;
+    transition: stroke .5s ease, stroke-width .5s ease;
+  }
+  .weight-chip rect{
+    stroke-width:2;
+    transition: fill .4s ease, stroke .4s ease;
+  }
+  .weight-chip text{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size:13px;
+    text-anchor:middle;
+    dominant-baseline:middle;
+    fill:var(--chip-text);
+  }
+  .pulse-dot{
+    opacity:0;
+    filter: drop-shadow(0 0 6px currentColor);
+  }
+
+  .output-badge{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size:14px;
+    text-anchor:middle;
+    transition: fill .4s ease;
+  }
+  .thinking-bubble{
+    opacity:0;
+    transition: opacity .25s ease;
+  }
+  .thinking-bubble.show{opacity:1;}
+  .thinking-bubble rect{ fill:var(--card); stroke:var(--card-edge); }
+  .thinking-bubble text{ fill:var(--text-sub); }
+
+  .sum-gauge-wrap{margin-top:8px; text-align:center;}
+  .sum-gauge{
+    position:relative;
+    height:26px;
+    background:var(--gauge-track);
+    border-radius:14px;
+    margin:6px auto 4px;
+    max-width:380px;
+    overflow:hidden;
+    border:2px solid var(--gauge-border);
+  }
+  .sum-gauge .mid-tick{
+    position:absolute; left:50%; top:0; bottom:0; width:2px; background:var(--gauge-tick);
+  }
+  .sum-gauge .fill{
+    position:absolute; top:0; bottom:0; width:0%;
+    background: linear-gradient(90deg, #ffb3c1, #ff6b6b);
+    left:50%;
+    border-radius:14px;
+    transition: width .5s ease, left .5s ease, background .5s ease;
+  }
+  .sum-gauge .fill.pos{background: linear-gradient(90deg, #8ee6a8, #2fbf71);}
+  .sum-label{font-weight:800; font-size:0.85rem; color:var(--text-sub);}
+
+  .control-card{display:flex; flex-direction:column; gap:14px;}
+
+  .active-question{
+    font-family:'Baloo 2', sans-serif; font-weight:700; font-size:1rem;
+    background:var(--row-bg); border:2px dashed var(--accent);
+    border-radius:14px; padding:8px 12px; text-align:center; color:var(--ink);
+  }
+
+  .setup-block{display:flex; flex-direction:column; gap:8px;}
+  .setup-label{font-weight:800; font-size:0.92rem; color:var(--text-sub);}
+  .text-input{
+    font-family:'Nunito', sans-serif; font-weight:700; font-size:0.95rem;
+    padding:10px 12px; border-radius:12px; border:2px solid var(--row-border);
+    background:var(--row-bg); color:var(--ink); width:100%;
+  }
+  .text-input:focus, .emoji-input:focus{ outline:3px solid #4ea8ff44; border-color:#4ea8ff; }
+  .outcomes-row{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  @media (max-width:520px){ .outcomes-row{grid-template-columns:1fr;} }
+  .outcome-edit{
+    display:flex; flex-direction:column; gap:6px; background:var(--row-bg);
+    border:2px solid var(--row-border); border-radius:14px; padding:10px;
+  }
+  .outcome-edit .oe-top{display:flex; align-items:center; gap:8px; font-weight:800; font-size:0.8rem; color:var(--text-sub);}
+  .oe-inputs{display:flex; gap:6px;}
+  .emoji-input{
+    width:50px; text-align:center; font-size:1.1rem; padding:8px 4px;
+    border-radius:12px; border:2px solid var(--row-border); background:var(--card); color:var(--ink);
+    flex-shrink:0;
+  }
+
+  .neuron-row{
+    display:flex; align-items:center; gap:8px;
+    background:var(--row-bg); border:2px solid var(--row-border);
+    border-radius:14px; padding:6px 8px; margin-bottom:8px;
+  }
+  .neuron-row .text-input{flex:1;}
+  .remove-btn{
+    width:32px; height:32px; border-radius:50%; border:2px solid var(--row-border);
+    background:var(--card); color:var(--neg); font-weight:800; cursor:pointer; flex-shrink:0;
+  }
+  .remove-btn:disabled{opacity:0.3; cursor:not-allowed;}
+  .setup-hint{font-size:0.8rem; font-weight:700; color:var(--text-soft); text-align:center;}
+  .setup-actions{display:flex; gap:10px; flex-wrap:wrap;}
+  .setup-actions .big-btn{flex:1; min-width:160px;}
+
+  .question-row{
+    display:flex; align-items:center; justify-content:space-between;
+    background:var(--row-bg);
+    border-radius:16px;
+    padding:10px 14px;
+    border:2px solid var(--row-border);
+  }
+  .question-row + .question-row{ margin-top:8px; }
+  .question-row .q-label{
+    display:flex; align-items:center; gap:10px;
+    font-weight:800; font-size:0.9rem;
+  }
+  .q-emoji{font-size:1.4rem;}
+
+  .switch{
+    position:relative; width:64px; height:34px; cursor:pointer;
+    border-radius:999px; background:var(--switch-off); transition: background .25s ease;
+    border:2px solid var(--switch-off-border);
+    flex-shrink:0;
+  }
+  .switch.on{background: linear-gradient(135deg,#ffd166,#ff8fab);}
+  .switch .knob{
+    position:absolute; top:2px; left:2px; width:26px; height:26px;
+    background:#fff; border-radius:50%; box-shadow:0 2px 4px rgba(0,0,0,0.25);
+    transition: left .25s ease;
+  }
+  .switch.on .knob{left:34px;}
+  .switch .yn{
+    position:absolute; top:50%; transform:translateY(-50%);
+    font-size:10px; font-weight:800; color:#fff; opacity:0;
+  }
+  .switch .yn.yes{left:8px;}
+  .switch .yn.no{right:8px; color:#8a93a3;}
+  .switch.on .yn.yes{opacity:1;}
+  .switch:not(.on) .yn.no{opacity:1;}
+
+  .truth-row{ display:flex; gap:10px; justify-content:center; }
+  .truth-btn{
+    flex:1;
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size:0.9rem;
+    padding:14px 8px;
+    border-radius:16px;
+    border:3px solid var(--row-border);
+    background:var(--card);
+    cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:4px;
+    transition: all .2s ease;
+    color:var(--text-sub);
+  }
+  .truth-btn .emoji{font-size:1.6rem;}
+  .truth-btn.selected.play{background: linear-gradient(135deg,#8ee6a8,#2fbf71); color:#fff; border-color:#fff; transform:scale(1.04);}
+  .truth-btn.selected.stay{background: linear-gradient(135deg,#a79bfc,#7b6ef6); color:#fff; border-color:#fff; transform:scale(1.04);}
+
+  .big-btn{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    font-size:1.02rem;
+    padding:14px 16px;
+    border-radius:18px;
+    border:none;
+    cursor:pointer;
+    color:#fff;
+    background: linear-gradient(135deg, #ff8fab, #ff6b6b);
+    box-shadow: 0 8px 18px rgba(255,107,107,0.35);
+    transition: transform .15s ease, box-shadow .15s ease, opacity .2s ease;
+    display:flex; align-items:center; justify-content:center; gap:8px;
+  }
+  .big-btn:hover{transform:translateY(-2px);}
+  .big-btn:active{transform:translateY(0) scale(0.98);}
+  .big-btn:disabled{opacity:0.5; cursor:not-allowed; transform:none;}
+  .big-btn.test{background: linear-gradient(135deg, #6fd3ff, #4ea8ff); box-shadow:0 8px 18px rgba(78,168,255,0.35);}
+  .big-btn.build{background: linear-gradient(135deg, #7b6ef6, #4ea8ff); box-shadow:0 8px 18px rgba(123,110,246,0.35);}
+  .big-btn.small{font-size:0.88rem; padding:10px 14px;}
+  .big-btn.ghost{
+    background:var(--card); color:var(--text-sub); border:3px solid var(--row-border); box-shadow:none;
+  }
+
+  .feedback-box{
+    min-height:54px;
+    border-radius:16px;
+    background:#fff7e6;
+    border:2px dashed #ffd166;
+    padding:10px 14px;
+    font-weight:700;
+    font-size:0.9rem;
+    color:#8a6d1a;
+    display:flex; align-items:center; gap:10px;
+    transition: all .2s ease;
+  }
+  html[data-theme="dark"] .feedback-box{ background:#332c15; color:#f0d58a; }
+  .feedback-box.correct{background:#eafff2; border-color:#2fbf71; color:#1a8a4e;}
+  .feedback-box.wrong{background:#fff0f0; border-color:#ff6b6b; color:#b23b3b;}
+  .feedback-box.info{background:#eef7ff; border-color:#4ea8ff; color:#2766a8;}
+  .feedback-box.error{background:#fff0f0; border-color:#ff6b6b; color:#b23b3b;}
+  html[data-theme="dark"] .feedback-box.correct{background:#102a1c; color:#7be3a7;}
+  html[data-theme="dark"] .feedback-box.wrong{background:#301515; color:#ff9a9a;}
+  html[data-theme="dark"] .feedback-box.error{background:#301515; color:#ff9a9a;}
+  html[data-theme="dark"] .feedback-box.info{background:#132235; color:#8ec4ff;}
+
+  .streak-row{display:flex; align-items:center; gap:6px; justify-content:center; flex-wrap:wrap;}
+  .streak-row .pip{
+    width:22px; height:22px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:13px; background:var(--row-bg); border:2px solid var(--row-border);
+    transition: all .3s ease; color:#fff;
+  }
+  .streak-row .pip.correct{background:#2fbf71; border-color:#2fbf71;}
+  .streak-row .pip.wrong{background:#ff6b6b; border-color:#ff6b6b;}
+
+  .round-counter{text-align:center; font-weight:800; color:var(--text-soft); font-size:0.9rem;}
+  .round-counter span{color:#ff6b6b; font-size:1.1rem;}
+
+  .trained-banner{
+    text-align:center; font-family:'Baloo 2', sans-serif; font-weight:800;
+    background: linear-gradient(135deg,#ffe29a,#ffa8c9);
+    border-radius:16px; padding:10px; display:none; color:#5a3a1a;
+  }
+  .trained-banner.show{display:block; animation: pop .4s ease;}
+  @keyframes pop{0%{transform:scale(0.8); opacity:0;} 100%{transform:scale(1); opacity:1;}}
+
+  .tweak-section{
+    background:var(--row-bg); border-radius:16px; padding:12px; border:2px solid var(--row-border);
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .tweak-section .tweak-title{font-weight:800; font-size:0.9rem; color:var(--text-sub); display:flex; align-items:center; gap:6px;}
+  .slider-card{
+    background:var(--card); border-radius:14px; padding:8px 12px; border:2px solid var(--row-border);
+  }
+  .slider-card .top{display:flex; justify-content:space-between; align-items:center; font-weight:800; font-size:0.85rem; gap:6px;}
+  .slider-card .top .sc-label{display:flex; align-items:center; gap:6px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .slider-card input[type=range]{
+    width:100%; margin-top:6px; accent-color:#ff6b6b;
+  }
+  .slider-val{
+    font-family:'Baloo 2', sans-serif;
+    padding:2px 10px; border-radius:10px; font-size:0.8rem; color:#fff; flex-shrink:0;
+  }
+  .tweak-actions{display:flex; gap:8px; flex-wrap:wrap;}
+  .tweak-actions .big-btn{flex:1; min-width:140px;}
+
+  details.explainer{
+    margin-top:22px;
+    background:var(--card); border-radius:22px; border:3px solid var(--card-edge);
+    box-shadow:var(--shadow); padding:14px 18px;
+  }
+  details.explainer summary{
+    cursor:pointer; font-family:'Baloo 2', sans-serif; font-weight:700; font-size:1.05rem;
+    display:flex; align-items:center; gap:8px; outline:none; color:var(--ink);
+  }
+  details.explainer .exp-body{margin-top:12px; display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(220px,1fr));}
+  .exp-item{background:var(--row-bg); border-radius:14px; padding:12px 14px; font-size:0.88rem; line-height:1.45; font-weight:600; color:var(--text-sub);}
+  .exp-item b{color:var(--ink);}
+
+  .mode-panel{display:none;}
+  .mode-panel.active{display:flex; flex-direction:column; gap:14px;}
+
+  footer{
+    text-align:center; margin-top:26px; font-size:0.78rem; color:var(--text-soft); font-weight:700;
+  }
+
+  .confetti-piece{
+    position:fixed; top:-20px; width:10px; height:14px; z-index:999; border-radius:2px;
+    animation: fall linear forwards;
+    pointer-events:none;
+  }
+  @keyframes fall{
+    to{ transform: translateY(110vh) rotate(540deg); opacity:0.3; }
+  }
+
+  .hint-pill{
+    display:inline-block; background:#eef7ff; color:#2766a8; font-weight:800; font-size:0.78rem;
+    padding:4px 10px; border-radius:999px; margin-bottom:4px;
+  }
+  html[data-theme="dark"] .hint-pill{ background:#132235; color:#8ec4ff; }
+</style>
+</head>
+<body>
+
+<div class="cloud-deco">
+  <svg class="c1" viewBox="0 0 100 60"><path d="M20 45 Q5 45 5 32 Q5 20 20 22 Q22 8 40 10 Q58 8 60 24 Q78 22 78 38 Q78 48 62 48 Z"/></svg>
+  <svg class="c2" viewBox="0 0 100 60"><path d="M20 45 Q5 45 5 32 Q5 20 20 22 Q22 8 40 10 Q58 8 60 24 Q78 22 78 38 Q78 48 62 48 Z"/></svg>
+  <svg class="c3" viewBox="0 0 100 60"><path d="M20 45 Q5 45 5 32 Q5 20 20 22 Q22 8 40 10 Q58 8 60 24 Q78 22 78 38 Q78 48 62 48 Z"/></svg>
+</div>
+
+<div class="wrap">
+  <header>
+    <button class="theme-toggle" id="themeToggle" title="Switch light/dark" aria-label="Toggle theme">🌙</button>
+    <svg class="mascot" viewBox="0 0 100 100">
+      <circle cx="50" cy="38" r="26" fill="#cfe8ff" stroke="#4ea8ff" stroke-width="4"/>
+      <circle cx="40" cy="36" r="5" fill="#2b2d42"/>
+      <circle cx="60" cy="36" r="5" fill="#2b2d42"/>
+      <path d="M38 48 Q50 58 62 48" stroke="#2b2d42" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <rect x="46" y="6" width="8" height="12" rx="3" fill="#4ea8ff"/>
+      <circle cx="50" cy="6" r="5" fill="#ff8fab"/>
+      <rect x="22" y="58" width="56" height="34" rx="14" fill="#4ea8ff"/>
+      <circle cx="38" cy="76" r="6" fill="#cfe8ff"/>
+      <circle cx="62" cy="76" r="6" fill="#cfe8ff"/>
+    </svg>
+    <h1>Build-a-Brain!</h1>
+    <p>Invent your own Yes/No question, add some clues, and teach a tiny robot brain to guess the answer &mdash; just like a real AI!</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-mode="setup">🛠️ Setup</button>
+    <button class="tab-btn locked" data-mode="train">🎓 Train</button>
+    <button class="tab-btn locked" data-mode="test">🧪 Test &amp; Tweak</button>
+  </div>
+
+  <div class="stage">
+    <div class="panel network-card">
+      <h2>🧠 Robo-Buddy's Brain</h2>
+      <svg id="netSvg" viewBox="0 0 640 420" xmlns="http://www.w3.org/2000/svg">
+        <g id="edgesLayer"></g>
+        <g id="pulsesLayer"></g>
+        <g id="weightChipsLayer"></g>
+        <g id="neuronsLayer"></g>
+      </svg>
+      <div class="sum-gauge-wrap">
+        <div class="sum-label">Brain Signal (adds up all the votes)</div>
+        <div class="sum-gauge">
+          <div class="mid-tick"></div>
+          <div class="fill" id="sumFill"></div>
+        </div>
+        <div class="sum-label" id="sumValueLabel">Signal: 0.00</div>
+      </div>
+    </div>
+
+    <div class="panel control-card">
+
+      <!-- SETUP MODE -->
+      <div class="mode-panel active" id="panel-setup">
+        <span class="hint-pill">Step 1: What should Robo-Buddy guess?</span>
+        <div class="setup-block">
+          <label class="setup-label" for="questionInput">🤔 Your Yes/No question</label>
+          <input type="text" id="questionInput" class="text-input" placeholder="e.g. Should I bring my umbrella?">
+        </div>
+
+        <div class="outcomes-row">
+          <div class="outcome-edit">
+            <div class="oe-top">🟢 If the answer is kind of "YES"</div>
+            <div class="oe-inputs">
+              <input type="text" id="yesEmojiInput" class="emoji-input" maxlength="4" value="☂️">
+              <input type="text" id="yesLabelInput" class="text-input" value="Bring Umbrella">
+            </div>
+          </div>
+          <div class="outcome-edit">
+            <div class="oe-top">🟣 If the answer is kind of "NO"</div>
+            <div class="oe-inputs">
+              <input type="text" id="noEmojiInput" class="emoji-input" maxlength="4" value="☀️">
+              <input type="text" id="noLabelInput" class="text-input" value="Leave it Home">
+            </div>
+          </div>
+        </div>
+
+        <span class="hint-pill">Step 2: Add clues (2 to 10)</span>
+        <div class="setup-block">
+          <div id="neuronRows"></div>
+          <button class="big-btn ghost small" id="addNeuronBtn">➕ Add a Clue</button>
+          <div class="setup-hint" id="neuronCountHint"></div>
+        </div>
+
+        <div class="setup-actions">
+          <button class="big-btn build" id="buildBtn">🧠 Build My Brain!</button>
+          <button class="big-btn ghost" id="loadExampleBtn">✨ Try an Example</button>
+        </div>
+        <button class="big-btn ghost small" id="resetAllBtn">🧹 Reset Everything</button>
+        <div class="feedback-box info" id="setupFeedback">Fill in your question and at least 2 clues, then build your brain!</div>
+      </div>
+
+      <!-- TRAIN MODE -->
+      <div class="mode-panel" id="panel-train">
+        <div class="active-question" id="trainQuestionDisplay"></div>
+        <span class="hint-pill">Step 1: Tell Robo-Buddy about today</span>
+        <div id="questionsTrain"></div>
+        <span class="hint-pill">Step 2: What would YOU really answer?</span>
+        <div class="truth-row">
+          <button class="truth-btn play" id="truthPlay"><span class="emoji"></span><span class="txt"></span></button>
+          <button class="truth-btn stay" id="truthStay"><span class="emoji"></span><span class="txt"></span></button>
+        </div>
+        <button class="big-btn" id="teachBtn">🤖 Teach Robo-Buddy! <span>➡️</span></button>
+        <div class="feedback-box info" id="trainFeedback">Set up today's clues, then pick what YOU would really answer, then hit Teach!</div>
+        <div class="round-counter">Training rounds: <span id="roundCount">0</span></div>
+        <div class="streak-row" id="streakRow"></div>
+        <div class="trained-banner" id="trainedBanner">🎉 Robo-Buddy has learned your pattern! Try the Test tab!</div>
+        <button class="big-btn ghost small" id="resetTrainingBtn">↺ Reset Training (keep clues)</button>
+      </div>
+
+      <!-- TEST MODE -->
+      <div class="mode-panel" id="panel-test">
+        <div class="active-question" id="testQuestionDisplay"></div>
+        <span class="hint-pill">Give Robo-Buddy today's clues &mdash; no cheating, it decides alone!</span>
+        <div id="questionsTest"></div>
+        <button class="big-btn test" id="askBtn">🤖 Ask Robo-Buddy! <span>🔮</span></button>
+        <div class="feedback-box info" id="testFeedback">I'm ready when you are!</div>
+
+        <div class="tweak-section">
+          <div class="tweak-title">🎛️ Or adjust the brain yourself &mdash; drag a slider and watch it think live!</div>
+          <div id="slidersTweak"></div>
+          <div class="tweak-actions">
+            <button class="big-btn ghost small" id="resetLearned">↩️ Back to Learned Brain</button>
+            <button class="big-btn ghost small" id="resetZero">🧹 Reset All to Zero</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <details class="explainer">
+    <summary>🤔 Wait... what's actually happening here?</summary>
+    <div class="exp-body">
+      <div class="exp-item"><b>🔵 Neurons</b> are the little round "thinkers" in the brain. Each one holds a Yes/No answer for one of your clues (lit up = Yes, dim = No). Robo-Buddy's "Gut Feeling" neuron is always lit &mdash; it's Robo-Buddy's own starting opinion!</div>
+      <div class="exp-item"><b>➖ Weights</b> are the numbers on each connection line. A thick green line means "this clue really pushes me toward YES." A thick red line means "this clue really pushes me toward NO." Thin gray means "I don't care much about this one."</div>
+      <div class="exp-item"><b>🎓 Training</b> is you flipping the switches for your clues AND telling Robo-Buddy what you'd actually answer. Every time it guesses wrong, it nudges its weights a little so next time it guesses better. Do this enough times and it learns YOUR pattern!</div>
+      <div class="exp-item"><b>🧮 Deciding</b> happens by adding up all the lit-up votes (each vote = weight &times; is-it-on). If the total is positive, Robo-Buddy leans YES. If it's negative, it leans NO. That's the whole trick behind how AI "brains" make choices!</div>
+    </div>
+  </details>
+
+  <footer>Built for curious young minds 🌈 &mdash; a tiny, friendly peek into how neural networks learn.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ================= Theme ================= */
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('themeToggle');
+  function applyThemeIcon(){ themeBtn.textContent = root.getAttribute('data-theme') === 'dark' ? '☀️' : '🌙'; }
+  (function initTheme(){
+    let saved = null;
+    try{ saved = localStorage.getItem('robobuddy_theme'); }catch(e){}
+    if(saved === 'dark' || saved === 'light'){
+      root.setAttribute('data-theme', saved);
+    } else if(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches){
+      root.setAttribute('data-theme', 'dark');
+    }
+    applyThemeIcon();
+  })();
+  themeBtn.addEventListener('click', function(){
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try{ localStorage.setItem('robobuddy_theme', next); }catch(e){}
+    applyThemeIcon();
+    // re-render so JS-set SVG fills pick up new CSS variable colors
+    refreshColorsAfterThemeChange();
+  });
+
+  function cssVar(name){
+    return getComputedStyle(root).getPropertyValue(name).trim();
+  }
+
+  /* ================= State ================= */
+  const MAX_NEURONS = 10;
+  const MIN_NEURONS = 2;
+  const INITIAL_WEIGHT = 0;
+  const LR = 0.35;
+
+  let idCounter = 0;
+  function newId(){ idCounter++; return 'q'+idCounter; }
+
+  // setup-time draft rows (label/emoji only)
+  let draftNeurons = [
+    {id:newId(), emoji:'❓', label:''},
+    {id:newId(), emoji:'❓', label:''}
+  ];
+  let outputConfig = {
+    question:'',
+    yesEmoji:'☂️', yesLabel:'Bring Umbrella',
+    noEmoji:'☀️', noLabel:'Leave it Home'
+  };
+
+  let network = [];        // built neurons (excluding bias): {id, emoji, label}
+  let weights = {};         // id -> trained weight, plus weights['bias']
+  let liveWeights = {};     // id -> tweak weight (test tab), plus liveWeights['bias']
+  let inputs = {};          // id -> boolean (switch state), shared train/test
+
+  const BIAS_ID = 'bias';
+  const BIAS_LABEL = 'Gut Feeling (always on)';
+  const BIAS_EMOJI = '✨';
+
+  let built = false;
+  let mode = 'setup';
+  let trainingTruth = null; // 'yes' | 'no' | null
+  let roundCount = 0;
+  let streak = [];
+  let trainedFired = false;
+
+  /* ================= SVG plumbing ================= */
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svgEl = document.getElementById('netSvg');
+  const edgesLayer = document.getElementById('edgesLayer');
+  const pulsesLayer = document.getElementById('pulsesLayer');
+  const chipsLayer = document.getElementById('weightChipsLayer');
+  const neuronsLayer = document.getElementById('neuronsLayer');
+
+  function el(tag, attrs){
+    const e = document.createElementNS(svgNS, tag);
+    for(const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  const NEURON_R = 32;
+  const OUTPUT_R = 42;
+  let NEURON_POS = {};
+  let edgeEls = {}, chipEls = {}, pulseEls = {}, neuronEls = {};
+
+  function computeLayout(allIds){
+    const width = 640;
+    const count = allIds.length;
+    const step = 72;
+    const height = Math.max(300, 120 + (count-1)*step);
+    const pos = {};
+    allIds.forEach(function(id, i){
+      pos[id] = { x:95, y: 70 + i*step };
+    });
+    pos.output = { x:520, y: height/2 };
+    return { width, height, pos };
+  }
+
+  function clearLayers(){
+    edgesLayer.innerHTML = '';
+    pulsesLayer.innerHTML = '';
+    chipsLayer.innerHTML = '';
+    neuronsLayer.innerHTML = '';
+    edgeEls = {}; chipEls = {}; pulseEls = {}; neuronEls = {};
+  }
+
+  function allNeuronDefs(){
+    // bias first visually at bottom-ish; put bias last so it sits near bottom
+    return network.concat([{id:BIAS_ID, emoji:BIAS_EMOJI, label:BIAS_LABEL, bias:true}]);
+  }
+
+  function buildNetworkSvg(){
+    clearLayers();
+    const defs = allNeuronDefs();
+    const ids = defs.map(function(d){return d.id;});
+    const layout = computeLayout(ids);
+    NEURON_POS = layout.pos;
+    svgEl.setAttribute('viewBox', '0 0 '+layout.width+' '+layout.height);
+
+    defs.forEach(function(def){
+      const p0 = NEURON_POS[def.id];
+      const p1 = NEURON_POS.output;
+      const midX = (p0.x + p1.x) / 2 + 30;
+      const d = 'M '+(p0.x+NEURON_R*0.9)+' '+p0.y+' Q '+midX+' '+p1.y+' '+(p1.x - OUTPUT_R*0.9)+' '+p1.y;
+      const path = el('path', { id:'edge-'+def.id, d:d, class:'edge-path', stroke:'#b9c3cf', 'stroke-width':3 });
+      edgesLayer.appendChild(path);
+      edgeEls[def.id] = path;
+
+      const pulse = el('circle', {r:7, class:'pulse-dot', fill:'#ffd166'});
+      const animMotion = el('animateMotion', {dur:'0.9s', begin:'indefinite', fill:'freeze', rotate:'0'});
+      const mpath = el('mpath');
+      mpath.setAttributeNS('http://www.w3.org/1999/xlink','href','#edge-'+def.id);
+      animMotion.appendChild(mpath);
+      pulse.appendChild(animMotion);
+      pulsesLayer.appendChild(pulse);
+      pulseEls[def.id] = {circle:pulse, anim:animMotion};
+
+      const chip = el('g', {class:'weight-chip'});
+      const rect = el('rect', {width:46, height:24, rx:12, x:-23, y:-12, fill:cssVar('--chip-neutral-bg'), stroke:cssVar('--chip-neutral-stroke')});
+      const text = el('text', {x:0, y:1});
+      text.textContent = (weights[def.id]||0).toFixed(1);
+      chip.appendChild(rect); chip.appendChild(text);
+      chipsLayer.appendChild(chip);
+      chipEls[def.id] = {group:chip, rect:rect, text:text};
+
+      const g = el('g', {class:'neuron neuron-'+def.id, transform:'translate('+p0.x+','+p0.y+')'});
+      const glow = el('circle', {r:NEURON_R+10, class:'neuron-glow', fill: def.bias ? cssVar('--bias-on') : '#ffd166'});
+      const circle = el('circle', {r:NEURON_R, class:'neuron-circle', fill: def.bias ? cssVar('--bias-off') : cssVar('--neuron-off')});
+      const emoji = el('text', {class:'neuron-emoji', x:0, y:7, 'text-anchor':'middle'});
+      emoji.textContent = def.emoji || (def.bias ? BIAS_EMOJI : '❓');
+      const label = el('text', {class:'neuron-label', x:0, y:NEURON_R+17, 'text-anchor':'middle'});
+      const words = (def.label||'').split(' ').filter(Boolean);
+      const line1 = words.slice(0, Math.ceil(words.length/2)).join(' ');
+      const line2 = words.slice(Math.ceil(words.length/2)).join(' ');
+      const t1 = el('tspan', {x:0, dy:0}); t1.textContent = line1 || (def.bias ? 'Gut Feeling' : '...');
+      const t2 = el('tspan', {x:0, dy:13}); t2.textContent = def.bias ? '(always on)' : line2;
+      label.appendChild(t1); if(t2.textContent) label.appendChild(t2);
+
+      g.appendChild(glow); g.appendChild(circle); g.appendChild(emoji); g.appendChild(label);
+      neuronsLayer.appendChild(g);
+      neuronEls[def.id] = {g:g, glow:glow, circle:circle};
+    });
+
+    // output neuron
+    (function(){
+      const pos = NEURON_POS.output;
+      const g = el('g', {class:'neuron neuron-output', transform:'translate('+pos.x+','+pos.y+')'});
+      const glow = el('circle', {r:OUTPUT_R+16, class:'neuron-glow', fill:'#2fbf71'});
+      const circle = el('circle', {r:OUTPUT_R, class:'neuron-circle', fill:cssVar('--neuron-off')});
+      const emoji = el('text', {class:'neuron-emoji', x:0, y:4, 'text-anchor':'middle', 'font-size':32});
+      emoji.textContent = '🤖';
+      const bubble = el('g', {class:'thinking-bubble', id:'thinkingBubble'});
+      const bRect = el('rect', {x:-58, y:-OUTPUT_R-46, width:116, height:30, rx:15, 'stroke-width':2});
+      const bText = el('text', {x:0, y:-OUTPUT_R-27, 'text-anchor':'middle', 'font-size':13, 'font-weight':700});
+      bText.textContent = 'Thinking...';
+      bubble.appendChild(bRect); bubble.appendChild(bText);
+      const label = el('text', {class:'output-badge', x:0, y:OUTPUT_R+24});
+      label.textContent = 'Waiting...';
+      label.setAttribute('fill', cssVar('--text-sub'));
+
+      g.appendChild(glow); g.appendChild(circle); g.appendChild(emoji); g.appendChild(bubble); g.appendChild(label);
+      neuronsLayer.appendChild(g);
+      neuronEls.output = {g:g, glow:glow, circle:circle, label:label, bubble:bubble, bubbleText:bText};
+    })();
+
+    requestAnimationFrame(positionChips);
+  }
+
+  function positionChips(){
+    allNeuronDefs().forEach(function(def){
+      const path = edgeEls[def.id];
+      if(!path) return;
+      const len = path.getTotalLength();
+      const pt = path.getPointAtLength(len*0.58);
+      chipEls[def.id].group.setAttribute('transform', 'translate('+pt.x+','+pt.y+')');
+    });
+  }
+
+  /* ================= Render helpers ================= */
+  function weightColor(w){
+    if (Math.abs(w) < 0.05) return '#b9c3cf';
+    return w > 0 ? '#2fbf71' : '#ff6b6b';
+  }
+  function weightWidth(w){ return Math.min(14, 2 + Math.abs(w)*6); }
+
+  function renderWeights(wObj){
+    allNeuronDefs().forEach(function(def){
+      const w = wObj[def.id] || 0;
+      const path = edgeEls[def.id];
+      if(!path) return;
+      path.setAttribute('stroke', weightColor(w));
+      path.setAttribute('stroke-width', weightWidth(w));
+      const chip = chipEls[def.id];
+      chip.text.textContent = w.toFixed(2);
+      chip.rect.setAttribute('fill', w>0.05 ? cssVar('--chip-pos-bg') : (w<-0.05 ? cssVar('--chip-neg-bg') : cssVar('--chip-neutral-bg')));
+      chip.rect.setAttribute('stroke', weightColor(w));
+    });
+  }
+
+  function renderInputNeurons(){
+    network.forEach(function(def){
+      const on = !!inputs[def.id];
+      const ne = neuronEls[def.id];
+      if(!ne) return;
+      ne.g.classList.toggle('neuron-on', on);
+      ne.circle.setAttribute('fill', on ? '#ffd166' : cssVar('--neuron-off'));
+    });
+    const biasNe = neuronEls[BIAS_ID];
+    if(biasNe){
+      biasNe.g.classList.add('neuron-on');
+      biasNe.circle.setAttribute('fill', cssVar('--bias-on'));
+    }
+  }
+
+  function computeSum(wObj){
+    let s = (wObj[BIAS_ID]||0);
+    network.forEach(function(def){
+      const x = inputs[def.id] ? 1 : 0;
+      s += (wObj[def.id]||0) * x;
+    });
+    return s;
+  }
+
+  function renderGauge(sum){
+    const fill = document.getElementById('sumFill');
+    const pct = Math.max(-100, Math.min(100, sum*40));
+    fill.classList.toggle('pos', sum>=0);
+    if(sum >= 0){
+      fill.style.left = '50%';
+      fill.style.width = Math.abs(pct)+'%';
+    } else {
+      fill.style.width = Math.abs(pct)+'%';
+      fill.style.left = (50 - Math.abs(pct))+'%';
+    }
+    document.getElementById('sumValueLabel').textContent = 'Signal: ' + sum.toFixed(2);
+  }
+
+  function renderOutput(sum, opts){
+    opts = opts || {};
+    const ne = neuronEls.output;
+    if(!ne) return;
+    if(opts.thinking){
+      ne.bubble.classList.add('show');
+      ne.bubbleText.textContent = 'Thinking...';
+      ne.circle.setAttribute('fill', cssVar('--neuron-off'));
+      ne.g.classList.remove('neuron-on');
+      ne.label.textContent = '...';
+      return;
+    }
+    ne.bubble.classList.remove('show');
+    const willYes = sum >= 0;
+    ne.g.classList.add('neuron-on');
+    ne.circle.setAttribute('fill', willYes ? '#2fbf71' : '#7b6ef6');
+    ne.glow.setAttribute('fill', willYes ? '#2fbf71' : '#7b6ef6');
+    ne.label.setAttribute('fill', willYes ? '#1a8a4e' : '#5243c2');
+    ne.label.textContent = willYes ? (outputConfig.yesEmoji+' '+outputConfig.yesLabel) : (outputConfig.noEmoji+' '+outputConfig.noLabel);
+    return willYes;
+  }
+
+  function fireAllPulses(wObj){
+    allNeuronDefs().forEach(function(def){
+      const x = def.bias ? 1 : (inputs[def.id] ? 1 : 0);
+      if(x === 0) return;
+      const pulseObj = pulseEls[def.id];
+      if(!pulseObj) return;
+      const w = wObj[def.id]||0;
+      const mag = Math.min(1, Math.abs(w)/1.5);
+      pulseObj.circle.setAttribute('r', 5 + mag*7);
+      pulseObj.circle.setAttribute('fill', weightColor(w));
+      pulseObj.circle.style.color = weightColor(w);
+      pulseObj.circle.style.opacity = 1;
+      try{ pulseObj.anim.beginElement(); }catch(e){}
+      setTimeout(function(){ pulseObj.circle.style.opacity = 0; }, 950);
+    });
+  }
+
+  function animateWeights(fromW, toW, duration, onDone){
+    const start = performance.now();
+    function step(now){
+      const t = Math.min(1, (now-start)/duration);
+      const eased = t<0.5 ? 2*t*t : -1+(4-2*t)*t;
+      const cur = {};
+      allNeuronDefs().forEach(function(def){
+        const a = fromW[def.id]||0, b = toW[def.id]||0;
+        cur[def.id] = a + (b-a)*eased;
+      });
+      renderWeights(cur);
+      if(t < 1){ requestAnimationFrame(step); }
+      else { renderWeights(toW); if(onDone) onDone(); }
+    }
+    requestAnimationFrame(step);
+  }
+
+  function refreshColorsAfterThemeChange(){
+    if(!built) return;
+    renderWeights(mode === 'test' ? liveWeights : weights);
+    renderInputNeurons();
+    const wObj = mode === 'test' ? liveWeights : weights;
+    const sum = computeSum(wObj);
+    renderGauge(sum);
+    renderOutput(sum, {thinking:false});
+  }
+
+  /* ================= Setup tab ================= */
+  const neuronRowsEl = document.getElementById('neuronRows');
+  const questionInput = document.getElementById('questionInput');
+  const yesEmojiInput = document.getElementById('yesEmojiInput');
+  const yesLabelInput = document.getElementById('yesLabelInput');
+  const noEmojiInput = document.getElementById('noEmojiInput');
+  const noLabelInput = document.getElementById('noLabelInput');
+  const addNeuronBtn = document.getElementById('addNeuronBtn');
+  const buildBtn = document.getElementById('buildBtn');
+  const setupFeedback = document.getElementById('setupFeedback');
+  const neuronCountHint = document.getElementById('neuronCountHint');
+
+  function setFeedback(elm, text, kind){
+    elm.textContent = text;
+    elm.classList.remove('correct','wrong','info','error');
+    elm.classList.add(kind || 'info');
+  }
+
+  questionInput.value = outputConfig.question;
+  yesEmojiInput.value = outputConfig.yesEmoji;
+  yesLabelInput.value = outputConfig.yesLabel;
+  noEmojiInput.value = outputConfig.noEmoji;
+  noLabelInput.value = outputConfig.noLabel;
+
+  questionInput.addEventListener('input', function(){ outputConfig.question = this.value; });
+  yesEmojiInput.addEventListener('input', function(){ outputConfig.yesEmoji = this.value; });
+  yesLabelInput.addEventListener('input', function(){ outputConfig.yesLabel = this.value; });
+  noEmojiInput.addEventListener('input', function(){ outputConfig.noEmoji = this.value; });
+  noLabelInput.addEventListener('input', function(){ outputConfig.noLabel = this.value; });
+
+  function renderDraftRows(){
+    neuronRowsEl.innerHTML = '';
+    draftNeurons.forEach(function(n){
+      const row = document.createElement('div');
+      row.className = 'neuron-row';
+      row.dataset.id = n.id;
+      row.innerHTML =
+        '<input type="text" class="emoji-input" maxlength="4" value="'+escapeAttr(n.emoji)+'">' +
+        '<input type="text" class="text-input" placeholder="e.g. Is it cloudy?" value="'+escapeAttr(n.label)+'">' +
+        '<button class="remove-btn" title="Remove">✕</button>';
+      neuronRowsEl.appendChild(row);
+      const emojiI = row.querySelector('.emoji-input');
+      const labelI = row.querySelector('.text-input');
+      const rmBtn = row.querySelector('.remove-btn');
+      emojiI.addEventListener('input', function(){ n.emoji = this.value; });
+      labelI.addEventListener('input', function(){ n.label = this.value; });
+      rmBtn.disabled = draftNeurons.length <= MIN_NEURONS;
+      rmBtn.addEventListener('click', function(){
+        if(draftNeurons.length <= MIN_NEURONS) return;
+        draftNeurons = draftNeurons.filter(function(x){ return x.id !== n.id; });
+        renderDraftRows();
+      });
+    });
+    neuronCountHint.textContent = draftNeurons.length + ' of ' + MAX_NEURONS + ' clues';
+    addNeuronBtn.disabled = draftNeurons.length >= MAX_NEURONS;
+  }
+  function escapeAttr(s){
+    return String(s==null?'':s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+  }
+
+  addNeuronBtn.addEventListener('click', function(){
+    if(draftNeurons.length >= MAX_NEURONS){
+      setFeedback(setupFeedback, "Robo-Buddy's head is full! 🤯 Max "+MAX_NEURONS+" clues.", 'info');
+      return;
+    }
+    draftNeurons.push({id:newId(), emoji:'❓', label:''});
+    renderDraftRows();
+  });
+
+  document.getElementById('loadExampleBtn').addEventListener('click', function(){
+    outputConfig = { question:'Should I bring my umbrella today?', yesEmoji:'☂️', yesLabel:'Bring Umbrella', noEmoji:'☀️', noLabel:'Leave it Home' };
+    draftNeurons = [
+      {id:newId(), emoji:'☁️', label:'Is it cloudy?'},
+      {id:newId(), emoji:'📱', label:'Did the weather app say rain?'},
+      {id:newId(), emoji:'⚽', label:'Am I playing outside today?'}
+    ];
+    questionInput.value = outputConfig.question;
+    yesEmojiInput.value = outputConfig.yesEmoji;
+    yesLabelInput.value = outputConfig.yesLabel;
+    noEmojiInput.value = outputConfig.noEmoji;
+    noLabelInput.value = outputConfig.noLabel;
+    renderDraftRows();
+    setFeedback(setupFeedback, "Example loaded! Tweak it or just hit Build My Brain!", 'info');
+  });
+
+  let resetConfirmTimer = null;
+  document.getElementById('resetAllBtn').addEventListener('click', function(){
+    const btn = this;
+    if(!btn.dataset.confirming){
+      btn.dataset.confirming = '1';
+      btn.textContent = '⚠️ Click again to really reset!';
+      resetConfirmTimer = setTimeout(function(){
+        btn.dataset.confirming = '';
+        btn.textContent = '🧹 Reset Everything';
+      }, 3000);
+      return;
+    }
+    clearTimeout(resetConfirmTimer);
+    btn.dataset.confirming = '';
+    btn.textContent = '🧹 Reset Everything';
+
+    outputConfig = { question:'', yesEmoji:'☂️', yesLabel:'Bring Umbrella', noEmoji:'☀️', noLabel:'Leave it Home' };
+    draftNeurons = [ {id:newId(), emoji:'❓', label:''}, {id:newId(), emoji:'❓', label:''} ];
+    questionInput.value = ''; yesEmojiInput.value = outputConfig.yesEmoji; yesLabelInput.value = outputConfig.yesLabel;
+    noEmojiInput.value = outputConfig.noEmoji; noLabelInput.value = outputConfig.noLabel;
+    renderDraftRows();
+    network = []; weights = {}; liveWeights = {}; inputs = {};
+    roundCount = 0; streak = []; trainedFired = false;
+    built = false;
+    document.getElementById('roundCount').textContent = '0';
+    document.getElementById('streakRow').innerHTML = '';
+    document.getElementById('trainedBanner').classList.remove('show');
+    updateTabLocks();
+    switchMode('setup');
+    setFeedback(setupFeedback, "All clear! Start fresh whenever you're ready.", 'info');
+  });
+
+  buildBtn.addEventListener('click', function(){
+    const q = (questionInput.value||'').trim();
+    const yesLabel = (yesLabelInput.value||'').trim();
+    const noLabel = (noLabelInput.value||'').trim();
+    const cleanNeurons = draftNeurons
+      .map(function(n){ return {id:n.id, emoji:(n.emoji||'❓').trim()||'❓', label:(n.label||'').trim()}; })
+      .filter(function(n){ return n.label !== ''; });
+
+    if(q === ''){
+      setFeedback(setupFeedback, "Give Robo-Buddy a question to think about! 🤔", 'error');
+      return;
+    }
+    if(yesLabel === '' || noLabel === ''){
+      setFeedback(setupFeedback, "Fill in both answer labels (what YES and NO mean)! 🏷️", 'error');
+      return;
+    }
+    if(cleanNeurons.length < MIN_NEURONS){
+      setFeedback(setupFeedback, "Add at least "+MIN_NEURONS+" clues so Robo-Buddy has something to think about!", 'error');
+      return;
+    }
+
+    outputConfig.question = q;
+    outputConfig.yesLabel = yesLabel;
+    outputConfig.noLabel = noLabel;
+    outputConfig.yesEmoji = (yesEmojiInput.value||'☂️').trim() || '☂️';
+    outputConfig.noEmoji = (noEmojiInput.value||'☀️').trim() || '☀️';
+
+    const oldWeights = weights;
+    network = cleanNeurons;
+    const newWeights = {};
+    network.forEach(function(n){ newWeights[n.id] = (oldWeights[n.id] !== undefined) ? oldWeights[n.id] : INITIAL_WEIGHT; });
+    newWeights[BIAS_ID] = (oldWeights[BIAS_ID] !== undefined) ? oldWeights[BIAS_ID] : INITIAL_WEIGHT;
+    weights = newWeights;
+    liveWeights = Object.assign({}, weights);
+
+    const newInputs = {};
+    network.forEach(function(n){ newInputs[n.id] = inputs[n.id] || false; });
+    inputs = newInputs;
+
+    buildNetworkSvg();
+    renderWeights(weights);
+    renderInputNeurons();
+    const sum = computeSum(weights);
+    renderGauge(sum);
+    renderOutput(sum, {thinking:false});
+
+    buildQuestionRowsAll();
+    buildSliders();
+    updateTruthButtons();
+    updateQuestionDisplays();
+
+    const wasBuiltBefore = built;
+    built = true;
+    updateTabLocks();
+    setFeedback(setupFeedback, wasBuiltBefore ? "Brain updated! New clues start neutral; trained ones kept what they learned." : "Brain built! Head to the Train tab. 🎉", 'correct');
+    switchMode('train');
+  });
+
+  renderDraftRows();
+
+  /* ================= Tabs ================= */
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const modePanels = {
+    setup: document.getElementById('panel-setup'),
+    train: document.getElementById('panel-train'),
+    test: document.getElementById('panel-test')
+  };
+
+  function updateTabLocks(){
+    tabBtns.forEach(function(btn){
+      if(btn.dataset.mode === 'setup') return;
+      btn.classList.toggle('locked', !built);
+    });
+  }
+
+  function switchMode(target){
+    if((target === 'train' || target === 'test') && !built) return;
+    mode = target;
+    tabBtns.forEach(function(b){ b.classList.toggle('active', b.dataset.mode === target); });
+    Object.keys(modePanels).forEach(function(k){ modePanels[k].classList.toggle('active', k === target); });
+
+    if(!built) return;
+
+    if(mode === 'train'){
+      renderWeights(weights);
+      renderInputNeurons();
+      const sum = computeSum(weights);
+      renderGauge(sum);
+      renderOutput(sum, {thinking:false});
+    } else if(mode === 'test'){
+      renderWeights(liveWeights);
+      renderInputNeurons();
+      renderTweakLive();
+    }
+  }
+
+  tabBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if(btn.classList.contains('locked')) return;
+      switchMode(btn.dataset.mode);
+    });
+  });
+
+  /* ================= Question rows (switches) ================= */
+  function buildQuestionRows(container, defsSubset){
+    container.innerHTML = '';
+    defsSubset.forEach(function(def){
+      const row = document.createElement('div');
+      row.className = 'question-row';
+      row.innerHTML =
+        '<div class="q-label"><span class="q-emoji">'+def.emoji+'</span>'+escapeHtml(def.label)+'</div>' +
+        '<div class="switch" data-key="'+def.id+'"><span class="yn yes">YES</span><span class="yn no">NO</span><div class="knob"></div></div>';
+      container.appendChild(row);
+      const sw = row.querySelector('.switch');
+      function sync(){ sw.classList.toggle('on', !!inputs[def.id]); }
+      sync();
+      sw.addEventListener('click', function(){
+        inputs[def.id] = !inputs[def.id];
+        document.querySelectorAll('.switch[data-key="'+def.id+'"]').forEach(function(other){
+          other.classList.toggle('on', !!inputs[def.id]);
+        });
+        renderInputNeurons();
+        if(mode === 'test'){ renderTweakLive(); }
+      });
+    });
+  }
+  function escapeHtml(s){
+    return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function buildQuestionRowsAll(){
+    buildQuestionRows(document.getElementById('questionsTrain'), network);
+    buildQuestionRows(document.getElementById('questionsTest'), network);
+  }
+
+  function updateQuestionDisplays(){
+    document.getElementById('trainQuestionDisplay').textContent = '❓ ' + outputConfig.question;
+    document.getElementById('testQuestionDisplay').textContent = '❓ ' + outputConfig.question;
+  }
+
+  function updateTruthButtons(){
+    const p = document.getElementById('truthPlay');
+    const s = document.getElementById('truthStay');
+    p.querySelector('.emoji').textContent = outputConfig.yesEmoji;
+    p.querySelector('.txt').textContent = outputConfig.yesLabel;
+    s.querySelector('.emoji').textContent = outputConfig.noEmoji;
+    s.querySelector('.txt').textContent = outputConfig.noLabel;
+  }
+
+  /* ================= Tweak sliders (Test tab) ================= */
+  const sliderContainer = document.getElementById('slidersTweak');
+  let sliderEls = {};
+
+  function buildSliders(){
+    sliderContainer.innerHTML = '';
+    sliderEls = {};
+    allNeuronDefs().forEach(function(def){
+      const card = document.createElement('div');
+      card.className = 'slider-card';
+      card.innerHTML =
+        '<div class="top"><span class="sc-label">'+def.emoji+' '+escapeHtml(def.label)+'</span><span class="slider-val" id="val-'+def.id+'">0.00</span></div>' +
+        '<input type="range" min="-3" max="3" step="0.1" value="0" id="slider-'+def.id+'">';
+      sliderContainer.appendChild(card);
+      const input = card.querySelector('input');
+      sliderEls[def.id] = input;
+      input.addEventListener('input', function(){
+        liveWeights[def.id] = parseFloat(this.value);
+        renderTweakLive();
+      });
+    });
+    setSliderUIFrom(liveWeights);
+  }
+
+  function setSliderUIFrom(wObj){
+    allNeuronDefs().forEach(function(def){
+      if(!sliderEls[def.id]) return;
+      sliderEls[def.id].value = wObj[def.id] || 0;
+      updateSliderValLabel(def.id, wObj[def.id] || 0);
+    });
+  }
+  function updateSliderValLabel(id, w){
+    const lab = document.getElementById('val-'+id);
+    if(!lab) return;
+    lab.textContent = w.toFixed(2);
+    lab.style.background = weightColor(w);
+  }
+
+  function renderTweakLive(){
+    allNeuronDefs().forEach(function(def){ updateSliderValLabel(def.id, liveWeights[def.id]||0); });
+    renderWeights(liveWeights);
+    renderInputNeurons();
+    const sum = computeSum(liveWeights);
+    renderGauge(sum);
+    renderOutput(sum, {thinking:false});
+  }
+
+  document.getElementById('resetLearned').addEventListener('click', function(){
+    liveWeights = Object.assign({}, weights);
+    setSliderUIFrom(liveWeights);
+    renderTweakLive();
+    setFeedback(document.getElementById('testFeedback'), "Back to what Robo-Buddy actually learned!", 'info');
+  });
+  document.getElementById('resetZero').addEventListener('click', function(){
+    allNeuronDefs().forEach(function(def){ liveWeights[def.id] = 0; });
+    setSliderUIFrom(liveWeights);
+    renderTweakLive();
+    setFeedback(document.getElementById('testFeedback'), "All weights zeroed — now Robo-Buddy is a blank slate!", 'info');
+  });
+
+  /* ================= Truth buttons ================= */
+  const truthPlayBtn = document.getElementById('truthPlay');
+  const truthStayBtn = document.getElementById('truthStay');
+  truthPlayBtn.addEventListener('click', function(){
+    trainingTruth = 'yes';
+    truthPlayBtn.classList.add('selected');
+    truthStayBtn.classList.remove('selected');
+  });
+  truthStayBtn.addEventListener('click', function(){
+    trainingTruth = 'no';
+    truthStayBtn.classList.add('selected');
+    truthPlayBtn.classList.remove('selected');
+  });
+
+  function pushStreak(correct){
+    streak.push(correct);
+    if(streak.length > 8) streak.shift();
+    const row = document.getElementById('streakRow');
+    row.innerHTML = '';
+    streak.forEach(function(ok){
+      const pip = document.createElement('div');
+      pip.className = 'pip ' + (ok ? 'correct' : 'wrong');
+      pip.textContent = ok ? '✓' : '✗';
+      row.appendChild(pip);
+    });
+  }
+
+  function confettiBurst(){
+    const colors = ['#ff6b6b','#ffd166','#2fbf71','#4ea8ff','#7b6ef6','#ff8fab'];
+    for(let i=0;i<46;i++){
+      const piece = document.createElement('div');
+      piece.className = 'confetti-piece';
+      piece.style.left = Math.random()*100+'vw';
+      piece.style.background = colors[Math.floor(Math.random()*colors.length)];
+      piece.style.animationDuration = (2.2 + Math.random()*1.6)+'s';
+      piece.style.opacity = (0.7+Math.random()*0.3).toString();
+      document.body.appendChild(piece);
+      setTimeout(function(){ piece.remove(); }, 4200);
+    }
+  }
+
+  /* ================= Train action ================= */
+  const teachBtn = document.getElementById('teachBtn');
+  const trainFeedback = document.getElementById('trainFeedback');
+
+  teachBtn.addEventListener('click', function(){
+    if(!trainingTruth){
+      setFeedback(trainFeedback, "First tap what YOU would really answer today! 👆", 'info');
+      return;
+    }
+    teachBtn.disabled = true;
+
+    renderOutput(null, {thinking:true});
+    fireAllPulses(weights);
+
+    setTimeout(function(){
+      const sum = computeSum(weights);
+      const predictedYes = sum >= 0;
+      renderGauge(sum);
+      renderOutput(sum, {thinking:false});
+
+      const targetYes = trainingTruth === 'yes';
+      const correct = predictedYes === targetYes;
+      roundCount++;
+      document.getElementById('roundCount').textContent = roundCount;
+      pushStreak(correct);
+
+      if(correct){
+        setFeedback(trainFeedback, "🎉 Robo-Buddy guessed exactly what you'd answer! Nice brain!", 'correct');
+      } else {
+        setFeedback(trainFeedback, "🤔 Robo-Buddy guessed wrong — adjusting its weights now...", 'wrong');
+      }
+
+      const error = (targetYes ? 1 : 0) - (predictedYes ? 1 : 0);
+      const newWeights = Object.assign({}, weights);
+      if(error !== 0){
+        allNeuronDefs().forEach(function(def){
+          const x = def.bias ? 1 : (inputs[def.id] ? 1 : 0);
+          let nw = (weights[def.id]||0) + LR*error*x;
+          nw = Math.max(-3, Math.min(3, nw));
+          newWeights[def.id] = nw;
+        });
+      }
+
+      setTimeout(function(){
+        const oldWeights = Object.assign({}, weights);
+        weights = newWeights;
+        liveWeights = Object.assign({}, weights);
+        animateWeights(oldWeights, weights, 850, function(){
+          teachBtn.disabled = false;
+          const last5 = streak.slice(-5);
+          if(last5.length === 5 && last5.every(Boolean) && !trainedFired){
+            trainedFired = true;
+            document.getElementById('trainedBanner').classList.add('show');
+            confettiBurst();
+          } else if (!(last5.length===5 && last5.every(Boolean))) {
+            trainedFired = false;
+            document.getElementById('trainedBanner').classList.remove('show');
+          }
+        });
+      }, error !== 0 ? 650 : 150);
+
+    }, 950);
+  });
+
+  document.getElementById('resetTrainingBtn').addEventListener('click', function(){
+    allNeuronDefs().forEach(function(def){ weights[def.id] = INITIAL_WEIGHT; });
+    liveWeights = Object.assign({}, weights);
+    roundCount = 0; streak = []; trainedFired = false;
+    document.getElementById('roundCount').textContent = '0';
+    document.getElementById('streakRow').innerHTML = '';
+    document.getElementById('trainedBanner').classList.remove('show');
+    renderWeights(weights);
+    const sum = computeSum(weights);
+    renderGauge(sum);
+    renderOutput(sum, {thinking:false});
+    setFeedback(trainFeedback, "Training reset! Robo-Buddy forgot what it learned, but kept your clues.", 'info');
+  });
+
+  /* ================= Test action ================= */
+  const askBtn = document.getElementById('askBtn');
+  const testFeedback = document.getElementById('testFeedback');
+  askBtn.addEventListener('click', function(){
+    askBtn.disabled = true;
+    renderOutput(null, {thinking:true});
+    fireAllPulses(liveWeights);
+    setFeedback(testFeedback, "Robo-Buddy is thinking it over...", 'info');
+    setTimeout(function(){
+      const sum = computeSum(liveWeights);
+      renderGauge(sum);
+      const willYes = renderOutput(sum, {thinking:false});
+      const mag = Math.abs(sum);
+      const confidence = mag < 0.3 ? "but isn't very sure 🤷" : (mag < 1 ? "and feels pretty sure! 🙂" : "and feels SUPER sure! 😎");
+      setFeedback(testFeedback,
+        willYes ? ("Robo-Buddy says: "+outputConfig.yesEmoji+" "+outputConfig.yesLabel+"! "+confidence)
+                 : ("Robo-Buddy says: "+outputConfig.noEmoji+" "+outputConfig.noLabel+"! "+confidence),
+        willYes ? 'correct' : 'info');
+      askBtn.disabled = false;
+    }, 950);
+  });
+
+  /* ================= Init ================= */
+  updateTabLocks();
+})();
+</script>
+</body>
+</html>
