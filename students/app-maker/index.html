@@ -726,12 +726,12 @@ function renderSchemaTableSelect() {
   const grid = document.getElementById("schema-tables-grid");
   if (!grid) return;
 
-  myTables.forEach((t) => {
+  /* myTables.forEach((t) => {
     if (!seenSchemaTableIds.has(String(t.id))) {
       seenSchemaTableIds.add(String(t.id));
       selectedSchemaTableIds.add(String(t.id));
     }
-  });
+  }); */
 
   if (myTables.length === 0) {
     grid.innerHTML = `<div class="empty-state">Create a table first to choose what to share with the AI.</div>`;
