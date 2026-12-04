@@ -4,76 +4,35 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Backend Builder — Learn by Doing</title>
-<script>
-// Set the theme attribute before first paint, so there's no light-theme
-// flash for students who already chose dark (or whose OS prefers it).
-(function () {
-  try {
-    var t = localStorage.getItem("bb-theme");
-    if (!t) t = (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
-    document.documentElement.setAttribute("data-theme", t);
-  } catch (e) {}
-})();
-</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    /* ---- Blueprint workshop palette — light ---- */
+    /* ---- Blueprint workshop palette ---- */
     --bg: #eef2f7;
     --bg-line: #dbe4f0;
     --panel: #ffffff;
     --panel-2: #f6f8fb;
-    --text: #182238;
-    --text-soft: #384768;
-    --muted: #6b7792;
+    --ink: #16213e;
+    --ink-soft: #2c3a5e;
     --border: #c9d4e4;
     --border-strong: #9fb0cc;
+    --text: #182238;
+    --muted: #6b7792;
     --accent: #ff6b35;       /* tool orange — primary actions */
     --accent-ink: #c9430f;
     --accent-2: #2ec4b6;     /* teal — data / numeric */
     --good: #1f9d7c;
     --bad: #e0483e;
-    --warn: #c98412;
-    --chip: #16213e;         /* always-dark chip, e.g. logo badge, code block */
-    --chip-fg: #ff8451;
-    --code-fg: #cfe8ff;
-    --badge-text-bg: #eee7ff; --badge-text-fg: #6b46c1;
-    --badge-numeric-bg: #e0f7f5; --badge-numeric-fg: #0f8a7e;
-    --badge-boolean-bg: #fff2dd; --badge-boolean-fg: #b1791f;
-    --badge-date-bg: #e3f6ec; --badge-date-fg: #1f9d7c;
+    --warn: #e2a63a;
     --radius: 14px;
     --radius-sm: 8px;
     --sans: 'Inter', system-ui, -apple-system, Roboto, sans-serif;
     --display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
     --mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
     font-family: var(--sans);
-  }
-  :root[data-theme="dark"] {
-    --bg: #0c1118;
-    --bg-line: #19212f;
-    --panel: #141b28;
-    --panel-2: #1a2232;
-    --text: #e8edf7;
-    --text-soft: #c3cce3;
-    --muted: #8793ad;
-    --border: #283449;
-    --border-strong: #3c4c6b;
-    --accent: #ff7c4a;
-    --accent-ink: #ffb48a;
-    --accent-2: #45d9cb;
-    --good: #35c296;
-    --bad: #ff6b63;
-    --warn: #f0bb5a;
-    --chip: #070a12;
-    --chip-fg: #ff9566;
-    --code-fg: #9fd3ff;
-    --badge-text-bg: #2a2347; --badge-text-fg: #c6b2ff;
-    --badge-numeric-bg: #10322f; --badge-numeric-fg: #6fe6da;
-    --badge-boolean-bg: #332a12; --badge-boolean-fg: #f0c874;
-    --badge-date-bg: #103626; --badge-date-fg: #7fe3b4;
   }
   * { box-sizing: border-box; }
   body {
@@ -84,10 +43,9 @@
       repeating-linear-gradient(0deg, var(--bg-line) 0, var(--bg-line) 1px, transparent 1px, transparent 32px),
       repeating-linear-gradient(90deg, var(--bg-line) 0, var(--bg-line) 1px, transparent 1px, transparent 32px),
       var(--bg);
-    transition: background-color .2s ease, color .2s ease;
   }
   a { color: var(--accent-ink); }
-  h1, h2, h3 { font-family: var(--display); letter-spacing: -0.01em; color: var(--text); }
+  h1, h2, h3 { font-family: var(--display); letter-spacing: -0.01em; }
   button {
     font-family: var(--sans);
     cursor: pointer;
@@ -96,27 +54,20 @@
     padding: 10px 16px;
     font-size: 14px;
     font-weight: 600;
-    display: inline-flex;
-    align-items: center;
     transition: transform .08s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease;
   }
   button:active { transform: scale(0.97); }
-  button.primary { background: var(--accent); color: #2a0e02; box-shadow: 0 3px 0 var(--accent-ink); }
-  button.primary:hover { filter: brightness(1.05); }
+  button.primary { background: var(--accent); color: #fff7f1; box-shadow: 0 3px 0 var(--accent-ink); }
+  button.primary:hover { background: #ff7c4a; }
   button.primary:active { box-shadow: 0 1px 0 var(--accent-ink); transform: translateY(2px) scale(0.99); }
-  button.ghost { background: var(--panel); color: var(--text); border: 1.5px solid var(--border); }
+  button.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--border); }
   button.ghost:hover { border-color: var(--accent); color: var(--accent-ink); }
-  button.danger { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); color: var(--bad); border: 1.5px solid color-mix(in srgb, var(--bad) 40%, var(--panel)); }
-  button.danger:hover { background: color-mix(in srgb, var(--bad) 24%, var(--panel)); }
+  button.danger { background: #fdeceb; color: var(--bad); border: 1.5px solid #f4bdb8; }
+  button.danger:hover { background: #fadbd8; }
   button.small { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
-  button:disabled { opacity: .6; cursor: default; transform: none !important; }
-  button .icon-inline { margin-right: 7px; }
-  button.icon-only { padding: 8px; }
-  button.icon-only .icon-inline { margin-right: 0; }
-  svg.icon-inline, svg.icon { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; }
   input, select, textarea {
     font-family: var(--sans);
-    background: var(--panel);
+    background: #fff;
     border: 1.5px solid var(--border);
     color: var(--text);
     border-radius: var(--radius-sm);
@@ -125,17 +76,8 @@
     outline: none;
     width: 100%;
   }
-  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,107,53,.15); }
   .hidden { display: none !important; }
-
-  /* ---------- Theme toggle ---------- */
-  .theme-toggle {
-    width: 38px; height: 38px; padding: 0; justify-content: center;
-    background: var(--panel); border: 1.5px solid var(--border); border-radius: 10px; color: var(--text-soft);
-  }
-  .theme-toggle:hover { border-color: var(--accent); color: var(--accent-ink); }
-  .theme-toggle svg { margin: 0; width: 18px; height: 18px; }
-  .auth-theme-toggle { position: absolute; top: 18px; right: 18px; }
 
   /* ---------- Auth screen ---------- */
   #view-auth {
@@ -154,13 +96,12 @@
     border-top: 6px solid var(--accent);
     border-radius: var(--radius);
     padding: 40px 32px 32px;
-    box-shadow: 0 24px 60px rgba(10,15,30,.16);
+    box-shadow: 0 24px 60px rgba(22,33,62,.14);
   }
   .auth-card .brand-mark {
     width: 46px; height: 46px;
     border-radius: 12px;
-    background: var(--chip);
-    color: var(--chip-fg);
+    background: var(--ink);
     display: flex; align-items: center; justify-content: center;
     margin-bottom: 18px;
   }
@@ -168,13 +109,14 @@
   .auth-card h1 {
     font-size: 23px;
     margin: 0 0 6px;
+    color: var(--ink);
     font-weight: 700;
   }
   .auth-card p.sub { color: var(--muted); margin: 0 0 26px; font-size: 14px; line-height: 1.5; }
   .field { margin-bottom: 14px; }
-  .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-soft); margin-bottom: 6px; }
+  .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; }
   .auth-actions { display: flex; gap: 10px; margin-top: 20px; }
-  .auth-actions button { flex: 1; justify-content: center; }
+  .auth-actions button { flex: 1; }
   #auth-msg { margin-top: 14px; font-size: 13px; min-height: 18px; }
   #auth-msg.err { color: var(--bad); }
   #auth-msg.ok { color: var(--good); }
@@ -189,29 +131,28 @@
     justify-content: space-between;
     padding: 14px 28px;
     border-bottom: 1.5px solid var(--border);
-    background: color-mix(in srgb, var(--panel) 85%, transparent);
+    background: rgba(255,255,255,.85);
     backdrop-filter: blur(6px);
     position: sticky;
     top: 0;
     z-index: 10;
   }
-  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 17px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 17px; color: var(--ink); }
   .brand .dot {
     width: 30px; height: 30px; border-radius: 9px;
-    background: var(--chip); color: var(--chip-fg);
+    background: var(--ink);
     display: flex; align-items: center; justify-content: center;
   }
   .brand .dot svg { width: 17px; height: 17px; }
-  .topbar-right { display: flex; align-items: center; gap: 14px; }
   .user-pill { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
-  .user-pill .email { color: var(--text); font-weight: 600; }
+  .user-pill .email { color: var(--ink); font-weight: 600; }
 
   nav.tabs {
     display: flex;
     gap: 4px;
     padding: 10px 28px 0;
     border-bottom: 1.5px solid var(--border);
-    background: color-mix(in srgb, var(--panel) 45%, transparent);
+    background: rgba(255,255,255,.5);
   }
   nav.tabs button {
     background: transparent;
@@ -219,11 +160,12 @@
     border-radius: 10px 10px 0 0;
     padding: 10px 18px;
     border: 1.5px solid transparent;
+    display: flex; align-items: center; gap: 8px;
     font-size: 13.5px;
   }
-  nav.tabs button svg { margin-right: 8px; }
+  nav.tabs button .tab-ic { font-size: 15px; line-height: 1; }
   nav.tabs button.active {
-    color: var(--text);
+    color: var(--ink);
     background: var(--panel);
     border: 1.5px solid var(--border);
     border-bottom-color: var(--panel);
@@ -237,7 +179,7 @@
     padding: 24px;
   }
   .panel + .panel { margin-top: 20px; }
-  .panel h2 { margin-top: 0; font-size: 17px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .panel h2 { margin-top: 0; font-size: 17px; color: var(--ink); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .panel h2 .muted-note { color: var(--muted); font-weight: 400; font-size: 13px; font-family: var(--sans); }
 
   .tab-view { display: none; }
@@ -264,10 +206,9 @@
     background: var(--accent-2); border-radius: 0 0 3px 3px;
     opacity: 0; transition: opacity .15s;
   }
-  .table-card:hover { border-color: var(--accent-2); transform: translateY(-2px); box-shadow: 0 8px 18px rgba(10,15,30,.1); }
+  .table-card:hover { border-color: var(--accent-2); transform: translateY(-2px); box-shadow: 0 8px 18px rgba(22,33,62,.08); }
   .table-card:hover::before { opacity: 1; }
-  .table-card .name { font-weight: 700; font-size: 15.5px; display: flex; align-items: center; gap: 8px; font-family: var(--display); }
-  .table-card .name svg { color: var(--accent-2); }
+  .table-card .name { font-weight: 700; font-size: 15.5px; display: flex; align-items: center; gap: 8px; color: var(--ink); font-family: var(--display); }
   .table-card .meta { color: var(--muted); font-size: 12px; margin-top: 6px; }
   .new-table-card {
     background: transparent;
@@ -276,21 +217,19 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
     min-height: 90px;
     color: var(--muted);
     font-weight: 700;
     font-size: 13.5px;
     cursor: pointer;
   }
-  .new-table-card:hover { border-color: var(--accent); color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .new-table-card:hover { border-color: var(--accent); color: var(--accent-ink); background: #fff6f2; }
 
   /* ---------- Modal ---------- */
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(8,11,20,.5);
+    position: fixed; inset: 0; background: rgba(22,33,62,.45);
     display: flex; align-items: center; justify-content: center;
     z-index: 100; padding: 20px;
-    animation: fadeIn .15s ease;
   }
   .modal {
     background: var(--panel);
@@ -302,46 +241,27 @@
     max-width: 560px;
     max-height: 85vh;
     overflow-y: auto;
-    animation: riseIn .18s ease;
   }
-  .modal h3 { margin-top: 0; }
+  .modal h3 { margin-top: 0; color: var(--ink); }
   .col-row { display: grid; grid-template-columns: 1fr 140px 36px; gap: 8px; margin-bottom: 8px; align-items: center; }
-  .col-row button { padding: 8px; justify-content: center; }
+  .col-row button { padding: 8px; }
   .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
-
-  /* ---------- Confirm dialog ---------- */
-  .confirm-modal { max-width: 400px; text-align: center; border-top-color: var(--bad); }
-  .confirm-modal.info-tone { border-top-color: var(--accent); }
-  .confirm-icon {
-    width: 52px; height: 52px; border-radius: 50%; margin: 0 auto 14px;
-    display: flex; align-items: center; justify-content: center;
-    background: color-mix(in srgb, var(--bad) 14%, var(--panel)); color: var(--bad);
-  }
-  .confirm-icon.info { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); color: var(--accent-ink); }
-  .confirm-icon svg { width: 26px; height: 26px; }
-  .confirm-modal h3 { margin-bottom: 8px; }
-  .confirm-message { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; }
-  .confirm-modal .modal-actions { justify-content: center; }
-
-  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes riseIn { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 
   /* ---------- Data view ---------- */
   .data-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
   table.data-grid { width: 100%; border-collapse: collapse; font-size: 13px; }
   table.data-grid th, table.data-grid td { border-bottom: 1px solid var(--border); padding: 9px 10px; text-align: left; }
-  table.data-grid th { color: var(--text-soft); font-weight: 700; white-space: nowrap; font-size: 12px; }
+  table.data-grid th { color: var(--ink-soft); font-weight: 700; white-space: nowrap; font-size: 12px; text-transform: none; }
   table.data-grid input[type=text], table.data-grid input[type=number], table.data-grid input[type=date] {
     padding: 6px 8px; font-size: 13px; min-width: 90px; font-family: var(--mono);
   }
   table.data-grid tr:hover td { background: var(--panel-2); }
   .row-actions { display: flex; gap: 6px; white-space: nowrap; }
-  .empty-state { color: var(--muted); font-size: 14px; padding: 28px 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .empty-state svg { width: 28px; height: 28px; opacity: .55; }
+  .empty-state { color: var(--muted); font-size: 14px; padding: 24px 0; text-align: center; }
 
   /* ---------- Schema tab ---------- */
   pre.code-block {
-    background: var(--chip);
+    background: var(--ink);
     border: 1.5px solid var(--border);
     border-radius: 12px;
     padding: 18px;
@@ -351,7 +271,7 @@
     overflow-x: auto;
     white-space: pre-wrap;
     word-break: break-word;
-    color: var(--code-fg);
+    color: #cfe8ff;
   }
   .copy-row { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 
@@ -368,134 +288,35 @@
     background: var(--panel-2); border: 1.5px solid var(--border); border-radius: 999px;
     padding: 6px 6px 6px 14px; font-size: 13px;
   }
-  .saved-app-pill .pill-name { color: var(--text); }
 
   .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-family: var(--sans); }
-  .badge.text { background: var(--badge-text-bg); color: var(--badge-text-fg); }
-  .badge.numeric { background: var(--badge-numeric-bg); color: var(--badge-numeric-fg); }
-  .badge.boolean { background: var(--badge-boolean-bg); color: var(--badge-boolean-fg); }
-  .badge.date { background: var(--badge-date-bg); color: var(--badge-date-fg); }
+  .badge.text { background: #eee7ff; color: #6b46c1; }
+  .badge.numeric { background: #e0f7f5; color: #0f8a7e; }
+  .badge.boolean { background: #fff2dd; color: #b1791f; }
+  .badge.date { background: #e3f6ec; color: #1f9d7c; }
 
-  /* ---------- Toasts ---------- */
-  .toast-container {
-    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
-    display: flex; flex-direction: column-reverse; gap: 10px;
-    z-index: 300; align-items: center;
-    pointer-events: none;
-  }
   .toast {
-    display: flex; align-items: flex-start; gap: 10px;
-    background: var(--panel); color: var(--text);
-    border: 1.5px solid var(--border);
-    border-left: 4px solid var(--accent);
-    padding: 12px 14px; border-radius: 10px; font-size: 13px;
-    box-shadow: 0 14px 30px rgba(10,15,30,.18);
-    max-width: 360px;
-    pointer-events: auto;
-    opacity: 0; transform: translateY(10px) scale(.97);
-    transition: opacity .18s ease, transform .18s ease;
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: #fff;
+    border: 1.5px solid var(--ink);
+    padding: 12px 20px; border-radius: 10px; font-size: 13px; z-index: 200;
+    box-shadow: 0 10px 30px rgba(22,33,62,.3);
   }
-  .toast.show { opacity: 1; transform: none; }
-  .toast.leaving { opacity: 0; transform: translateY(6px) scale(.98); }
-  .toast.ok { border-left-color: var(--good); }
-  .toast.err { border-left-color: var(--bad); }
-  .toast-icon { width: 18px; height: 18px; flex: none; margin-top: 1px; }
-  .toast.ok .toast-icon { color: var(--good); }
-  .toast.err .toast-icon { color: var(--bad); }
-  .toast-msg { flex: 1; line-height: 1.4; }
-  .toast-close { background: none; border: none; padding: 2px; color: var(--muted); }
-  .toast-close:hover { color: var(--text); }
-  .toast-close svg { width: 13px; height: 13px; margin: 0; }
+  .toast.err { background: var(--bad); border-color: var(--bad); }
+  .toast.ok { background: var(--good); border-color: var(--good); }
 </style>
 </head>
 <body>
 
-<!-- Hidden icon sprite — every icon used below is referenced with <use href="#icon-name"> -->
-<svg style="display:none" aria-hidden="true">
-  <symbol id="icon-compass" viewBox="0 0 24 24">
-    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" fill="none"/>
-    <path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-    <circle cx="12" cy="12" r="2.4" fill="currentColor"/>
-  </symbol>
-  <symbol id="icon-folder" viewBox="0 0 24 24">
-    <path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.2l1.8 2h9A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5v-10z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/>
-  </symbol>
-  <symbol id="icon-doc" viewBox="0 0 24 24">
-    <path d="M6.5 3h7l4 4v13a1 1 0 0 1-1 1h-10a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/>
-    <path d="M13.5 3v4h4" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/>
-    <path d="M8.5 13h7M8.5 16.5h4.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-  </symbol>
-  <symbol id="icon-wrench" viewBox="0 0 24 24">
-    <path d="M14.5 6.2a4 4 0 0 0-5 5l-5.3 5.3 2.3 2.3 5.3-5.3a4 4 0 0 0 5-5l-2.1 2.1-2.3-2.3 2.1-2.1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
-  </symbol>
-  <symbol id="icon-play" viewBox="0 0 24 24">
-    <path d="M8 6.5v11l10-5.5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" fill="currentColor"/>
-  </symbol>
-  <symbol id="icon-upload" viewBox="0 0 24 24">
-    <path d="M12 15.5V4.5M7.5 9l4.5-4.5L16.5 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <path d="M4.5 16v2.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V16" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/>
-  </symbol>
-  <symbol id="icon-trash" viewBox="0 0 24 24">
-    <path d="M4.5 7h15M9.5 7V4.8a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V7M6.5 7l.9 12.2a1.5 1.5 0 0 0 1.5 1.4h6.2a1.5 1.5 0 0 0 1.5-1.4L17.5 7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <path d="M10 11v5.5M14 11v5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-  </symbol>
-  <symbol id="icon-x" viewBox="0 0 24 24">
-    <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-  </symbol>
-  <symbol id="icon-check-circle" viewBox="0 0 24 24">
-    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" fill="none"/>
-    <path d="M8 12.3l2.6 2.6L16 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  </symbol>
-  <symbol id="icon-alert-circle" viewBox="0 0 24 24">
-    <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" fill="none"/>
-    <path d="M12 7.5v5.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-    <circle cx="12" cy="16.3" r="1" fill="currentColor"/>
-  </symbol>
-  <symbol id="icon-warning" viewBox="0 0 24 24">
-    <path d="M12 3.5L2.5 20h19z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/>
-    <path d="M12 9.8v4.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-    <circle cx="12" cy="17" r="1" fill="currentColor"/>
-  </symbol>
-  <symbol id="icon-copy" viewBox="0 0 24 24">
-    <rect x="8.5" y="8.5" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.6" fill="none"/>
-    <path d="M15.5 6.5V6a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h.5" stroke="currentColor" stroke-width="1.6" fill="none"/>
-  </symbol>
-  <symbol id="icon-external" viewBox="0 0 24 24">
-    <path d="M14 4.5h5.5V10M19.2 4.8l-8.4 8.4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <path d="M9.5 5H6a1.5 1.5 0 0 0-1.5 1.5v11A1.5 1.5 0 0 0 6 19h11a1.5 1.5 0 0 0 1.5-1.5V14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/>
-  </symbol>
-  <symbol id="icon-logout" viewBox="0 0 24 24">
-    <path d="M9.5 20h-4A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4h4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <path d="M15.5 16l4-4-4-4M19 12H9.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  </symbol>
-  <symbol id="icon-plus" viewBox="0 0 24 24">
-    <path d="M12 5.5v13M5.5 12h13" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-  </symbol>
-  <symbol id="icon-refresh" viewBox="0 0 24 24">
-    <path d="M19.5 11A7.5 7.5 0 1 1 17.8 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" fill="none"/>
-    <path d="M19.8 5.3v5h-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  </symbol>
-  <symbol id="icon-sun" viewBox="0 0 24 24">
-    <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.7" fill="none"/>
-    <path d="M12 2.5v2.3M12 19.2v2.3M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.5 12h2.3M19.2 12h2.3M4.4 19.6l1.6-1.6M18 6l1.6-1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-  </symbol>
-  <symbol id="icon-moon" viewBox="0 0 24 24">
-    <path d="M20.5 14.2A8.4 8.4 0 1 1 9.8 3.5a6.6 6.6 0 0 0 10.7 10.7z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/>
-  </symbol>
-  <symbol id="icon-inbox" viewBox="0 0 24 24">
-    <path d="M3.5 13h4.2l1.6 2.4h5.4l1.6-2.4h4.2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/>
-    <path d="M5.3 7.3L3.5 13v4.5A1.5 1.5 0 0 0 5 19h14a1.5 1.5 0 0 0 1.5-1.5V13l-1.8-5.7a1.5 1.5 0 0 0-1.4-1.05H6.7a1.5 1.5 0 0 0-1.4 1.05z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none"/>
-  </symbol>
-</svg>
-
 <!-- =========================== AUTH VIEW =========================== -->
 <div id="view-auth">
   <div class="auth-card">
-    <button class="theme-toggle auth-theme-toggle" type="button" aria-label="Toggle dark mode">
-      <svg class="icon tt-icon"><use href="#icon-moon"/></svg>
-    </button>
     <div class="brand-mark">
-      <svg><use href="#icon-compass"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="9" stroke="#ff6b35" stroke-width="1.6"/>
+        <path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke="#ff6b35" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="12" cy="12" r="2.6" fill="#ff6b35"/>
+      </svg>
     </div>
     <h1>Backend Builder</h1>
     <p class="sub">Your own private database playground. Log in to start building.</p>
@@ -522,25 +343,24 @@
   <header class="topbar">
     <div class="brand">
       <span class="dot">
-        <svg><use href="#icon-compass"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="12" cy="12" r="9" stroke="#ff6b35" stroke-width="1.8"/>
+          <path d="M12 3v3M12 18v3M3 12h3M18 12h3" stroke="#ff6b35" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="12" cy="12" r="2.4" fill="#ff6b35"/>
+        </svg>
       </span>
       Backend Builder
     </div>
-    <div class="topbar-right">
-      <button class="theme-toggle" type="button" aria-label="Toggle dark mode">
-        <svg class="icon tt-icon"><use href="#icon-moon"/></svg>
-      </button>
-      <div class="user-pill">
-        <span>Logged in as <span class="email" id="user-email"></span></span>
-        <button class="ghost small" id="btn-logout"><svg class="icon-inline"><use href="#icon-logout"/></svg>Log out</button>
-      </div>
+    <div class="user-pill">
+      <span>Logged in as <span class="email" id="user-email"></span></span>
+      <button class="ghost small" id="btn-logout">Log out</button>
     </div>
   </header>
 
   <nav class="tabs">
-    <button class="tab-btn active" data-tab="tables"><svg class="icon"><use href="#icon-folder"/></svg> My Tables</button>
-    <button class="tab-btn" data-tab="schema"><svg class="icon"><use href="#icon-doc"/></svg> Schema for AI</button>
-    <button class="tab-btn" data-tab="maker"><svg class="icon"><use href="#icon-wrench"/></svg> App Maker</button>
+    <button class="tab-btn active" data-tab="tables"><span class="tab-ic">🗂️</span> My Tables</button>
+    <button class="tab-btn" data-tab="schema"><span class="tab-ic">🧾</span> Schema for AI</button>
+    <button class="tab-btn" data-tab="maker"><span class="tab-ic">🛠️</span> App Maker</button>
   </nav>
 
   <main>
@@ -550,9 +370,7 @@
         <h2>My Tables <span class="muted-note">— click a table to view and edit its data</span></h2>
         <div class="tables-grid" id="tables-grid">
           <!-- cards injected here -->
-          <div class="new-table-card" id="btn-new-table">
-            <svg class="icon-inline"><use href="#icon-plus"/></svg><span>New Table</span>
-          </div>
+          <div class="new-table-card" id="btn-new-table">+ New Table</div>
         </div>
       </div>
 
@@ -560,8 +378,8 @@
         <div class="data-toolbar">
           <h2 id="data-panel-title" style="margin:0;"></h2>
           <div style="display:flex; gap:8px;">
-            <button class="ghost small" id="btn-refresh-data"><svg class="icon-inline"><use href="#icon-refresh"/></svg>Refresh</button>
-            <button class="danger small" id="btn-delete-table"><svg class="icon-inline"><use href="#icon-trash"/></svg>Delete this table</button>
+            <button class="ghost small" id="btn-refresh-data">Refresh</button>
+            <button class="danger small" id="btn-delete-table">Delete this table</button>
           </div>
         </div>
         <div id="data-grid-container"></div>
@@ -577,7 +395,7 @@
       <div class="panel">
         <h2>Give this to an AI <span class="muted-note">— copy and paste it to any AI chat to get a frontend built for you</span></h2>
         <div class="copy-row">
-          <button class="primary small" id="btn-copy-schema"><svg class="icon-inline"><use href="#icon-copy"/></svg>Copy for AI</button>
+          <button class="primary small" id="btn-copy-schema">Copy for AI</button>
         </div>
         <pre class="code-block" id="schema-output">Create a table first to see its details here.</pre>
       </div>
@@ -591,9 +409,9 @@
           <div>
             <textarea id="paste-code" placeholder="Paste the full HTML code your AI generated here..."></textarea>
             <div style="display:flex; gap:10px; margin-top:10px; flex-wrap: wrap;">
-              <button class="primary" id="btn-run-app"><svg class="icon-inline"><use href="#icon-play"/></svg>Run</button>
+              <button class="primary" id="btn-run-app">▶ Run</button>
               <input id="save-app-name" placeholder="Name this app..." style="max-width:220px;" />
-              <button class="ghost" id="btn-upload-app"><svg class="icon-inline"><use href="#icon-upload"/></svg><span class="btn-label">Upload &amp; Host</span></button>
+              <button class="ghost" id="btn-upload-app">⬆️ Upload &amp; Host</button>
             </div>
             <p style="color:var(--muted); font-size:12px; margin:6px 0 0;">Max file size: 1 MB. Hosted files are public to anyone with the link.</p>
             <div class="saved-apps" id="hosted-apps-list"></div>
@@ -641,132 +459,12 @@ let seenSchemaTableIds = new Set();
 
 /* ---------------------------- Helpers ---------------------------- */
 
-function escapeHtml(str) {
-  return String(str).replace(/[&<>"']/g, (c) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  }[c]));
-}
-
-/* ---------------------------- Theme ---------------------------- */
-
-// Reads/writes the theme preference through a storage wrapper that falls
-// back to an in-memory store if localStorage isn't reachable (e.g. inside
-// a sandboxed preview), so the toggle still works for the session even
-// when it can't persist the choice.
-function safeLocalStorage() {
-  try {
-    const k = "__bb_theme_test__";
-    window.localStorage.setItem(k, "1");
-    window.localStorage.removeItem(k);
-    return window.localStorage;
-  } catch (e) {
-    const mem = {};
-    return {
-      getItem: (key) => (key in mem ? mem[key] : null),
-      setItem: (key, value) => { mem[key] = value; },
-      removeItem: (key) => { delete mem[key]; },
-    };
-  }
-}
-const themeStore = safeLocalStorage();
-
-function applyTheme(theme) {
-  document.documentElement.setAttribute("data-theme", theme);
-  document.querySelectorAll(".theme-toggle .tt-icon use").forEach((use) => {
-    use.setAttribute("href", theme === "dark" ? "#icon-sun" : "#icon-moon");
-  });
-  try { themeStore.setItem("bb-theme", theme); } catch (e) {}
-}
-
-function initTheme() {
-  let saved = null;
-  try { saved = themeStore.getItem("bb-theme"); } catch (e) {}
-  const theme = saved || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  applyTheme(theme);
-}
-
-document.querySelectorAll(".theme-toggle").forEach((btn) => {
-  btn.onclick = () => {
-    const current = document.documentElement.getAttribute("data-theme") || "light";
-    applyTheme(current === "dark" ? "light" : "dark");
-  };
-});
-initTheme();
-
-/* ---------------------------- Toasts ---------------------------- */
-
-let toastContainer = null;
-function getToastContainer() {
-  if (!toastContainer) {
-    toastContainer = document.createElement("div");
-    toastContainer.className = "toast-container";
-    document.body.appendChild(toastContainer);
-  }
-  return toastContainer;
-}
-
 function toast(msg, kind = "ok") {
-  const container = getToastContainer();
   const el = document.createElement("div");
   el.className = `toast ${kind}`;
-  const iconId = kind === "err" ? "icon-alert-circle" : "icon-check-circle";
-  el.innerHTML = `
-    <svg class="toast-icon"><use href="#${iconId}"/></svg>
-    <span class="toast-msg"></span>
-    <button class="toast-close" aria-label="Dismiss"><svg><use href="#icon-x"/></svg></button>
-  `;
-  el.querySelector(".toast-msg").textContent = msg;
-  container.appendChild(el);
-  requestAnimationFrame(() => el.classList.add("show"));
-
-  let timer;
-  const remove = () => {
-    clearTimeout(timer);
-    el.classList.remove("show");
-    el.classList.add("leaving");
-    setTimeout(() => el.remove(), 200);
-  };
-  timer = setTimeout(remove, 3400);
-  el.querySelector(".toast-close").onclick = remove;
-  el.addEventListener("mouseenter", () => clearTimeout(timer));
-  el.addEventListener("mouseleave", () => { timer = setTimeout(remove, 1600); });
-}
-
-/* ---------------------------- Confirm dialog ---------------------------- */
-
-// Replaces the browser's native confirm() with a themed dialog. Resolves
-// to true/false exactly like confirm() did, so call sites just add `await`.
-function customConfirm(message, opts = {}) {
-  const { title = "Are you sure?", confirmLabel = "Delete", cancelLabel = "Cancel", tone = "danger" } = opts;
-  return new Promise((resolve) => {
-    const backdrop = document.createElement("div");
-    backdrop.className = "modal-backdrop";
-    backdrop.innerHTML = `
-      <div class="modal confirm-modal ${tone === "info" ? "info-tone" : ""}" role="alertdialog" aria-modal="true">
-        <div class="confirm-icon ${tone === "info" ? "info" : ""}">
-          <svg><use href="#icon-${tone === "info" ? "check-circle" : "warning"}"/></svg>
-        </div>
-        <h3>${escapeHtml(title)}</h3>
-        <p class="confirm-message">${escapeHtml(message)}</p>
-        <div class="modal-actions">
-          <button class="ghost" id="confirm-cancel-btn">${escapeHtml(cancelLabel)}</button>
-          <button class="${tone === "info" ? "primary" : "danger"}" id="confirm-ok-btn">${escapeHtml(confirmLabel)}</button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(backdrop);
-
-    const finish = (result) => {
-      document.removeEventListener("keydown", onKeyDown);
-      backdrop.remove();
-      resolve(result);
-    };
-    const onKeyDown = (e) => { if (e.key === "Escape") finish(false); };
-    document.addEventListener("keydown", onKeyDown);
-    backdrop.querySelector("#confirm-cancel-btn").onclick = () => finish(false);
-    backdrop.querySelector("#confirm-ok-btn").onclick = () => finish(true);
-    backdrop.onclick = (e) => { if (e.target === backdrop) finish(false); };
-  });
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
 }
 
 async function callFunction(name, payload) {
@@ -871,7 +569,7 @@ function renderTablesGrid() {
     const card = document.createElement("div");
     card.className = "table-card";
     card.innerHTML = `
-      <div class="name"><svg class="icon-inline"><use href="#icon-folder"/></svg>${escapeHtml(t.display_name)}</div>
+      <div class="name">🗂️ ${escapeHtml(t.display_name)}</div>
       <div class="meta">${t.columns.length} column${t.columns.length === 1 ? "" : "s"}</div>
     `;
     card.onclick = () => openTable(t);
@@ -880,6 +578,12 @@ function renderTablesGrid() {
 }
 
 document.getElementById("btn-new-table").onclick = () => openNewTableModal();
+
+function escapeHtml(str) {
+  return String(str).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
 
 /* ---------------------------- New Table Modal ---------------------------- */
 
@@ -895,10 +599,10 @@ function openNewTableModal() {
       </div>
       <label style="display:block; margin: 14px 0 6px; color: var(--muted); font-size:13px;">Columns <span style="opacity:.8;">(an id column is added for you automatically — no need to add one)</span></label>
       <div id="columns-list"></div>
-      <button class="ghost small" id="add-column-btn"><svg class="icon-inline"><use href="#icon-plus"/></svg>Add column</button>
+      <button class="ghost small" id="add-column-btn">+ Add column</button>
       <div class="modal-actions">
         <button class="ghost" id="cancel-modal">Cancel</button>
-        <button class="primary" id="create-table-btn"><svg class="icon-inline"><use href="#icon-plus"/></svg>Create table</button>
+        <button class="primary" id="create-table-btn">Create table</button>
       </div>
       <div id="modal-msg" style="margin-top:10px; font-size:13px; color: var(--bad);"></div>
     </div>
@@ -915,7 +619,7 @@ function openNewTableModal() {
     row.innerHTML = `
       <input class="col-name" placeholder="column name" value="${escapeHtml(name)}" />
       <select class="col-type">${typeOptions}</select>
-      <button class="danger remove-col icon-only" title="Remove"><svg class="icon-inline"><use href="#icon-x"/></svg></button>
+      <button class="danger remove-col" title="Remove">✕</button>
     `;
     row.querySelector(".remove-col").onclick = () => row.remove();
     columnsList.appendChild(row);
@@ -942,7 +646,7 @@ function openNewTableModal() {
     msgEl.textContent = "Creating...";
     try {
       const result = await callFunction("table-manager", { action: "create_table", tableName, columns });
-      toast(`Table "${tableName}" created!`, "ok");
+      toast(`Table "${tableName}" created! 🎉`, "ok");
       if (result.note) toast(result.note, "ok");
       backdrop.remove();
       await loadTables();
@@ -958,8 +662,7 @@ function openNewTableModal() {
 async function openTable(t) {
   activeTable = t;
   document.getElementById("data-panel").classList.remove("hidden");
-  document.getElementById("data-panel-title").innerHTML =
-    `<svg class="icon-inline"><use href="#icon-folder"/></svg>${escapeHtml(t.display_name)}`;
+  document.getElementById("data-panel-title").textContent = `🗂️ ${t.display_name}`;
   await refreshRows();
   document.getElementById("data-panel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -967,11 +670,7 @@ async function openTable(t) {
 document.getElementById("btn-refresh-data").onclick = () => refreshRows();
 document.getElementById("btn-delete-table").onclick = async () => {
   if (!activeTable) return;
-  const confirmed = await customConfirm(
-    `Delete table "${activeTable.display_name}" and all its data? This can't be undone.`,
-    { title: "Delete this table?", confirmLabel: "Delete table" }
-  );
-  if (!confirmed) return;
+  if (!confirm(`Delete table "${activeTable.display_name}" and all its data? This can't be undone.`)) return;
   try {
     await callFunction("table-manager", { action: "delete_table", physicalName: activeTable.physical_name });
     toast("Table deleted.", "ok");
@@ -1032,8 +731,8 @@ function renderDataGrid(table, rows) {
   const bodyRows = rows.map((r) => {
     const cells = columns.map((c) => `<td>${inputForColumn(c, r[c.name])}</td>`).join("");
     return `<tr data-id="${r.id}">${cells}<td class="row-actions">
-      <button class="ghost small save-row"><svg class="icon-inline"><use href="#icon-check-circle"/></svg>Save</button>
-      <button class="danger small delete-row icon-only" title="Delete row"><svg class="icon-inline"><use href="#icon-trash"/></svg></button>
+      <button class="ghost small save-row">Save</button>
+      <button class="danger small delete-row">Delete</button>
     </td></tr>`;
   }).join("");
 
@@ -1045,11 +744,11 @@ function renderDataGrid(table, rows) {
       <thead><tr>${headerCells}<th>Actions</th></tr></thead>
       <tbody>
         ${bodyRows || ""}
-        <tr data-new="true">${newRowCells}<td class="row-actions"><button class="primary small add-row"><svg class="icon-inline"><use href="#icon-plus"/></svg>Add</button></td></tr>
+        <tr data-new="true">${newRowCells}<td class="row-actions"><button class="primary small add-row">+ Add</button></td></tr>
       </tbody>
     </table>
     </div>
-    ${rows.length === 0 ? `<div class="empty-state"><svg><use href="#icon-inbox"/></svg>No rows yet — add your first one above.</div>` : ""}
+    ${rows.length === 0 ? `<div class="empty-state">No rows yet — add your first one above! ⬆️</div>` : ""}
   `;
 
   container.querySelectorAll("tr[data-id]").forEach((rowEl) => {
@@ -1061,8 +760,7 @@ function renderDataGrid(table, rows) {
       toast("Saved.", "ok");
     };
     rowEl.querySelector(".delete-row").onclick = async () => {
-      const confirmed = await customConfirm("Delete this row? This can't be undone.", { title: "Delete this row?", confirmLabel: "Delete row" });
-      if (!confirmed) return;
+      if (!confirm("Delete this row?")) return;
       const { error } = await sb.from(table.physical_name).delete().eq("id", id);
       if (error) return toast(error.message, "err");
       await refreshRows();
@@ -1106,7 +804,7 @@ function renderSchemaTableSelect() {
       <label class="table-card" style="display:flex; align-items:flex-start; gap:10px;">
         <input type="checkbox" class="schema-table-checkbox" data-id="${t.physical_name}" ${checked} style="width:auto; margin-top:3px;" />
         <span>
-          <div class="name"><svg class="icon-inline"><use href="#icon-folder"/></svg>${escapeHtml(t.display_name)}</div>
+          <div class="name">🗂️ ${escapeHtml(t.display_name)}</div>
           <div class="meta">${t.columns.length} column${t.columns.length === 1 ? "" : "s"}</div>
         </span>
       </label>
@@ -1202,7 +900,7 @@ document.getElementById("btn-copy-schema").onclick = async () => {
   const text = document.getElementById("schema-output").textContent;
   try {
     await navigator.clipboard.writeText(text);
-    toast("Copied! Paste it to your AI.", "ok");
+    toast("Copied! Paste it to your AI. 🤖", "ok");
   } catch {
     toast("Couldn't copy automatically — select the text and copy manually.", "err");
   }
@@ -1268,10 +966,10 @@ function renderHostedApps(files) {
     const publicUrl = `${PUBLIC_BUCKET_URL}/${f.object_key}`;
     const pill = document.createElement("div");
     pill.className = "saved-app-pill";
-    pill.innerHTML = `<span class="pill-name">${escapeHtml(f.display_name)}</span>
-      <button class="ghost small open-btn"><svg class="icon-inline"><use href="#icon-external"/></svg>Open</button>
-      <button class="ghost small copy-btn"><svg class="icon-inline"><use href="#icon-copy"/></svg>Copy link</button>
-      <button class="danger small del-btn icon-only" title="Delete"><svg class="icon-inline"><use href="#icon-trash"/></svg></button>`;
+    pill.innerHTML = `<span>${escapeHtml(f.display_name)}</span>
+      <button class="ghost small open-btn">Open</button>
+      <button class="ghost small copy-btn">Copy link</button>
+      <button class="danger small del-btn">✕</button>`;
     pill.querySelector(".open-btn").onclick = () => window.open(publicUrl, "_blank", "noopener");
     pill.querySelector(".copy-btn").onclick = async () => {
       try {
@@ -1282,8 +980,7 @@ function renderHostedApps(files) {
       }
     };
     pill.querySelector(".del-btn").onclick = async () => {
-      const confirmed = await customConfirm(`Delete hosted app "${f.display_name}"? This can't be undone.`, { title: "Delete this app?", confirmLabel: "Delete app" });
-      if (!confirmed) return;
+      if (!confirm(`Delete hosted app "${f.display_name}"? This can't be undone.`)) return;
       try {
         await callFunction("file-manager", { action: "delete", id: f.id });
         toast("Deleted.", "ok");
@@ -1308,20 +1005,19 @@ document.getElementById("btn-upload-app").onclick = async () => {
   }
 
   const btn = document.getElementById("btn-upload-app");
-  const labelEl = btn.querySelector(".btn-label");
-  const originalLabel = labelEl.textContent;
+  const originalLabel = btn.textContent;
   btn.disabled = true;
-  labelEl.textContent = "Uploading...";
+  btn.textContent = "Uploading...";
   try {
     const result = await callFunction("file-manager", { action: "upload", html: code, display_name: name });
     document.getElementById("save-app-name").value = "";
-    toast(`Hosted "${result.display_name}"!`, "ok");
+    toast(`Hosted "${result.display_name}"! 🎉`, "ok");
     await loadHostedApps();
   } catch (err) {
     toast(err.message, "err");
   } finally {
     btn.disabled = false;
-    labelEl.textContent = originalLabel;
+    btn.textContent = originalLabel;
   }
 };
 </script>
