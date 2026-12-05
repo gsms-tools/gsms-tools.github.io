@@ -3,19 +3,20 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Backend Builder — Learn by Doing</title>
+<title>App Maker — Learn by Doing</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    /* ---- Blueprint workshop palette ---- */
+    /* ---- Light theme (default) ---- */
     --bg: #eef2f7;
     --bg-line: #dbe4f0;
     --panel: #ffffff;
     --panel-2: #f6f8fb;
-    --ink: #16213e;
+    --surface-dark: #16213e;   /* constant dark surface for badges / code blocks */
+    --heading: #16213e;
     --ink-soft: #2c3a5e;
     --border: #c9d4e4;
     --border-strong: #9fb0cc;
@@ -23,18 +24,48 @@
     --muted: #6b7792;
     --accent: #ff6b35;       /* tool orange — primary actions */
     --accent-ink: #c9430f;
+    --accent-soft: #fff6f2;
     --accent-2: #2ec4b6;     /* teal — data / numeric */
     --good: #1f9d7c;
     --bad: #e0483e;
     --warn: #e2a63a;
+    --code-text: #cfe8ff;
+    --shadow: rgba(22,33,62,.14);
+    --shadow-soft: rgba(22,33,62,.08);
+    --modal-overlay: rgba(22,33,62,.45);
     --radius: 14px;
     --radius-sm: 8px;
     --sans: 'Inter', system-ui, -apple-system, Roboto, sans-serif;
     --display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
     --mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
     font-family: var(--sans);
+    color-scheme: light;
+  }
+  html[data-theme="dark"] {
+    --bg: #0e1420;
+    --bg-line: #1a2232;
+    --panel: #161e2e;
+    --panel-2: #1c2538;
+    --heading: #eef2f7;
+    --ink-soft: #c7d2e8;
+    --border: #2a3448;
+    --border-strong: #3c4a63;
+    --text: #dde4f1;
+    --muted: #8b97b6;
+    --accent: #ff7c4a;
+    --accent-ink: #ffac85;
+    --accent-soft: rgba(255,124,74,.14);
+    --accent-2: #3fd9ca;
+    --good: #35c198;
+    --bad: #ef5c52;
+    --warn: #eab654;
+    --shadow: rgba(0,0,0,.45);
+    --shadow-soft: rgba(0,0,0,.3);
+    --modal-overlay: rgba(4,7,14,.65);
+    color-scheme: dark;
   }
   * { box-sizing: border-box; }
+  html { transition: background-color .2s ease; }
   body {
     margin: 0;
     min-height: 100vh;
@@ -43,9 +74,12 @@
       repeating-linear-gradient(0deg, var(--bg-line) 0, var(--bg-line) 1px, transparent 1px, transparent 32px),
       repeating-linear-gradient(90deg, var(--bg-line) 0, var(--bg-line) 1px, transparent 1px, transparent 32px),
       var(--bg);
+    transition: background-color .2s ease, color .2s ease;
   }
   a { color: var(--accent-ink); }
   h1, h2, h3 { font-family: var(--display); letter-spacing: -0.01em; }
+  .icon { width: 16px; height: 16px; display: inline-block; vertical-align: -3px; flex-shrink: 0; }
+  .icon-lg { width: 18px; height: 18px; vertical-align: -4px; }
   button {
     font-family: var(--sans);
     cursor: pointer;
@@ -54,20 +88,23 @@
     padding: 10px 16px;
     font-size: 14px;
     font-weight: 600;
-    transition: transform .08s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: transform .08s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease, color .15s ease;
   }
   button:active { transform: scale(0.97); }
   button.primary { background: var(--accent); color: #fff7f1; box-shadow: 0 3px 0 var(--accent-ink); }
-  button.primary:hover { background: #ff7c4a; }
+  button.primary:hover { filter: brightness(1.06); }
   button.primary:active { box-shadow: 0 1px 0 var(--accent-ink); transform: translateY(2px) scale(0.99); }
-  button.ghost { background: #fff; color: var(--ink); border: 1.5px solid var(--border); }
+  button.ghost { background: var(--panel); color: var(--heading); border: 1.5px solid var(--border); }
   button.ghost:hover { border-color: var(--accent); color: var(--accent-ink); }
-  button.danger { background: #fdeceb; color: var(--bad); border: 1.5px solid #f4bdb8; }
-  button.danger:hover { background: #fadbd8; }
+  button.danger { background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--bad); border: 1.5px solid color-mix(in srgb, var(--bad) 35%, transparent); }
+  button.danger:hover { background: color-mix(in srgb, var(--bad) 20%, transparent); }
   button.small { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
   input, select, textarea {
     font-family: var(--sans);
-    background: #fff;
+    background: var(--panel);
     border: 1.5px solid var(--border);
     color: var(--text);
     border-radius: var(--radius-sm);
@@ -76,8 +113,27 @@
     outline: none;
     width: 100%;
   }
-  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(255,107,53,.15); }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   .hidden { display: none !important; }
+
+  /* ---------- Theme toggle ---------- */
+  .theme-toggle {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 300;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    color: var(--heading);
+    box-shadow: 0 4px 14px var(--shadow-soft);
+    justify-content: center;
+  }
+  .theme-toggle:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .theme-toggle .icon { width: 18px; height: 18px; vertical-align: 0; }
 
   /* ---------- Auth screen ---------- */
   #view-auth {
@@ -96,12 +152,12 @@
     border-top: 6px solid var(--accent);
     border-radius: var(--radius);
     padding: 40px 32px 32px;
-    box-shadow: 0 24px 60px rgba(22,33,62,.14);
+    box-shadow: 0 24px 60px var(--shadow);
   }
   .auth-card .brand-mark {
     width: 46px; height: 46px;
     border-radius: 12px;
-    background: var(--ink);
+    background: var(--surface-dark);
     display: flex; align-items: center; justify-content: center;
     margin-bottom: 18px;
   }
@@ -109,14 +165,15 @@
   .auth-card h1 {
     font-size: 23px;
     margin: 0 0 6px;
-    color: var(--ink);
+    color: var(--heading);
     font-weight: 700;
   }
   .auth-card p.sub { color: var(--muted); margin: 0 0 26px; font-size: 14px; line-height: 1.5; }
+  .auth-card p.sub strong { color: var(--accent-ink); font-weight: 700; }
   .field { margin-bottom: 14px; }
   .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); margin-bottom: 6px; }
   .auth-actions { display: flex; gap: 10px; margin-top: 20px; }
-  .auth-actions button { flex: 1; }
+  .auth-actions button { flex: 1; justify-content: center; }
   #auth-msg { margin-top: 14px; font-size: 13px; min-height: 18px; }
   #auth-msg.err { color: var(--bad); }
   #auth-msg.ok { color: var(--good); }
@@ -131,28 +188,30 @@
     justify-content: space-between;
     padding: 14px 28px;
     border-bottom: 1.5px solid var(--border);
-    background: rgba(255,255,255,.85);
+    background: color-mix(in srgb, var(--panel) 85%, transparent);
     backdrop-filter: blur(6px);
     position: sticky;
     top: 0;
     z-index: 10;
   }
-  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 17px; color: var(--ink); }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 700; font-size: 17px; color: var(--heading); }
+  .brand .brand-text { display: flex; flex-direction: column; line-height: 1.2; }
+  .brand .brand-sub { font-family: var(--sans); font-weight: 500; font-size: 10.5px; color: var(--muted); letter-spacing: .02em; }
   .brand .dot {
     width: 30px; height: 30px; border-radius: 9px;
-    background: var(--ink);
+    background: var(--surface-dark);
     display: flex; align-items: center; justify-content: center;
   }
   .brand .dot svg { width: 17px; height: 17px; }
   .user-pill { display: flex; align-items: center; gap: 12px; font-size: 13px; color: var(--muted); }
-  .user-pill .email { color: var(--ink); font-weight: 600; }
+  .user-pill .email { color: var(--heading); font-weight: 600; }
 
   nav.tabs {
     display: flex;
     gap: 4px;
     padding: 10px 28px 0;
     border-bottom: 1.5px solid var(--border);
-    background: rgba(255,255,255,.5);
+    background: color-mix(in srgb, var(--panel) 55%, transparent);
   }
   nav.tabs button {
     background: transparent;
@@ -163,9 +222,8 @@
     display: flex; align-items: center; gap: 8px;
     font-size: 13.5px;
   }
-  nav.tabs button .tab-ic { font-size: 15px; line-height: 1; }
   nav.tabs button.active {
-    color: var(--ink);
+    color: var(--heading);
     background: var(--panel);
     border: 1.5px solid var(--border);
     border-bottom-color: var(--panel);
@@ -177,13 +235,22 @@
     border: 1.5px solid var(--border);
     border-radius: var(--radius);
     padding: 24px;
+    box-shadow: 0 10px 30px var(--shadow-soft);
   }
   .panel + .panel { margin-top: 20px; }
-  .panel h2 { margin-top: 0; font-size: 17px; color: var(--ink); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .panel h2 { margin-top: 0; font-size: 17px; color: var(--heading); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .panel h2 .muted-note { color: var(--muted); font-weight: 400; font-size: 13px; font-family: var(--sans); }
 
   .tab-view { display: none; }
   .tab-view.active { display: block; }
+
+  .app-footer {
+    text-align: center;
+    padding: 18px 20px 28px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .app-footer strong { color: var(--accent-ink); font-weight: 700; }
 
   /* ---------- Tables grid ---------- */
   .tables-grid {
@@ -206,9 +273,10 @@
     background: var(--accent-2); border-radius: 0 0 3px 3px;
     opacity: 0; transition: opacity .15s;
   }
-  .table-card:hover { border-color: var(--accent-2); transform: translateY(-2px); box-shadow: 0 8px 18px rgba(22,33,62,.08); }
+  .table-card:hover { border-color: var(--accent-2); transform: translateY(-2px); box-shadow: 0 8px 18px var(--shadow-soft); }
   .table-card:hover::before { opacity: 1; }
-  .table-card .name { font-weight: 700; font-size: 15.5px; display: flex; align-items: center; gap: 8px; color: var(--ink); font-family: var(--display); }
+  .table-card .name { font-weight: 700; font-size: 15.5px; display: flex; align-items: center; gap: 8px; color: var(--heading); font-family: var(--display); }
+  .table-card .name .icon { color: var(--accent-2); }
   .table-card .meta { color: var(--muted); font-size: 12px; margin-top: 6px; }
   .new-table-card {
     background: transparent;
@@ -223,11 +291,11 @@
     font-size: 13.5px;
     cursor: pointer;
   }
-  .new-table-card:hover { border-color: var(--accent); color: var(--accent-ink); background: #fff6f2; }
+  .new-table-card:hover { border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
 
   /* ---------- Modal ---------- */
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(22,33,62,.45);
+    position: fixed; inset: 0; background: var(--modal-overlay);
     display: flex; align-items: center; justify-content: center;
     z-index: 100; padding: 20px;
   }
@@ -241,14 +309,32 @@
     max-width: 560px;
     max-height: 85vh;
     overflow-y: auto;
+    box-shadow: 0 30px 70px var(--shadow);
+    animation: modal-pop .16s ease;
   }
-  .modal h3 { margin-top: 0; color: var(--ink); }
+  @keyframes modal-pop { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+  .modal h3 { margin-top: 0; color: var(--heading); }
   .col-row { display: grid; grid-template-columns: 1fr 140px 36px; gap: 8px; margin-bottom: 8px; align-items: center; }
-  .col-row button { padding: 8px; }
+  .col-row button { padding: 8px; justify-content: center; }
   .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+
+  .confirm-modal { max-width: 400px; text-align: center; border-top-color: var(--bad); }
+  .confirm-icon {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: color-mix(in srgb, var(--bad) 14%, transparent);
+    color: var(--bad);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 14px;
+  }
+  .confirm-icon .icon { width: 26px; height: 26px; vertical-align: 0; }
+  .confirm-icon:not(.danger) { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-ink); }
+  .confirm-message { color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+  .confirm-modal .modal-actions { justify-content: center; }
 
   /* ---------- Data view ---------- */
   .data-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+  #data-panel-title { display: flex; align-items: center; gap: 10px; color: var(--heading); }
+  #data-panel-title .icon { color: var(--accent-2); }
   table.data-grid { width: 100%; border-collapse: collapse; font-size: 13px; }
   table.data-grid th, table.data-grid td { border-bottom: 1px solid var(--border); padding: 9px 10px; text-align: left; }
   table.data-grid th { color: var(--ink-soft); font-weight: 700; white-space: nowrap; font-size: 12px; text-transform: none; }
@@ -257,11 +343,11 @@
   }
   table.data-grid tr:hover td { background: var(--panel-2); }
   .row-actions { display: flex; gap: 6px; white-space: nowrap; }
-  .empty-state { color: var(--muted); font-size: 14px; padding: 24px 0; text-align: center; }
+  .empty-state { color: var(--muted); font-size: 14px; padding: 24px 0; text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px; }
 
   /* ---------- Schema tab ---------- */
   pre.code-block {
-    background: var(--ink);
+    background: var(--surface-dark);
     border: 1.5px solid var(--border);
     border-radius: 12px;
     padding: 18px;
@@ -271,7 +357,7 @@
     overflow-x: auto;
     white-space: pre-wrap;
     word-break: break-word;
-    color: #cfe8ff;
+    color: var(--code-text);
   }
   .copy-row { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 
@@ -290,23 +376,42 @@
   }
 
   .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; font-family: var(--sans); }
-  .badge.text { background: #eee7ff; color: #6b46c1; }
-  .badge.numeric { background: #e0f7f5; color: #0f8a7e; }
-  .badge.boolean { background: #fff2dd; color: #b1791f; }
-  .badge.date { background: #e3f6ec; color: #1f9d7c; }
+  .badge.text { background: color-mix(in srgb, #6b46c1 16%, transparent); color: #6b46c1; }
+  .badge.numeric { background: color-mix(in srgb, #0f8a7e 16%, transparent); color: #0f8a7e; }
+  .badge.boolean { background: color-mix(in srgb, #b1791f 16%, transparent); color: #b1791f; }
+  .badge.date { background: color-mix(in srgb, #1f9d7c 16%, transparent); color: #1f9d7c; }
+  html[data-theme="dark"] .badge.text { color: #c9a9ff; }
+  html[data-theme="dark"] .badge.numeric { color: #5fe3d6; }
+  html[data-theme="dark"] .badge.boolean { color: #ffcf7a; }
+  html[data-theme="dark"] .badge.date { color: #6fe0ae; }
 
-  .toast {
+  /* ---------- Toasts ---------- */
+  .toast-stack {
     position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-    background: var(--ink); color: #fff;
-    border: 1.5px solid var(--ink);
-    padding: 12px 20px; border-radius: 10px; font-size: 13px; z-index: 200;
-    box-shadow: 0 10px 30px rgba(22,33,62,.3);
+    display: flex; flex-direction: column; gap: 8px; align-items: center;
+    z-index: 200; pointer-events: none;
   }
+  .toast {
+    display: flex; align-items: center; gap: 9px;
+    background: var(--surface-dark); color: #fff;
+    border: 1.5px solid var(--surface-dark);
+    padding: 12px 18px; border-radius: 10px; font-size: 13px;
+    box-shadow: 0 10px 30px var(--shadow);
+    opacity: 0; transform: translateY(10px) scale(.96);
+    transition: opacity .2s ease, transform .2s ease;
+    pointer-events: auto;
+    max-width: min(90vw, 420px);
+  }
+  .toast.show { opacity: 1; transform: none; }
+  .toast .toast-icon { display: flex; flex-shrink: 0; }
+  .toast .toast-icon .icon { width: 18px; height: 18px; vertical-align: 0; }
   .toast.err { background: var(--bad); border-color: var(--bad); }
   .toast.ok { background: var(--good); border-color: var(--good); }
 </style>
 </head>
 <body>
+
+<button id="theme-toggle" class="theme-toggle" aria-label="Toggle dark mode" title="Toggle dark mode"></button>
 
 <!-- =========================== AUTH VIEW =========================== -->
 <div id="view-auth">
@@ -318,8 +423,8 @@
         <circle cx="12" cy="12" r="2.6" fill="#ff6b35"/>
       </svg>
     </div>
-    <h1>Backend Builder</h1>
-    <p class="sub">Your own private database playground. Log in to start building.</p>
+    <h1>App Maker</h1>
+    <p class="sub">Your own private database playground, crafted by <strong>Sourabh Sir</strong>. Log in to start building.</p>
 
     <div class="field">
       <label for="auth-email">Email</label>
@@ -349,7 +454,10 @@
           <circle cx="12" cy="12" r="2.4" fill="#ff6b35"/>
         </svg>
       </span>
-      Backend Builder
+      <span class="brand-text">
+        App Maker
+        <span class="brand-sub">by Sourabh Sir</span>
+      </span>
     </div>
     <div class="user-pill">
       <span>Logged in as <span class="email" id="user-email"></span></span>
@@ -358,9 +466,9 @@
   </header>
 
   <nav class="tabs">
-    <button class="tab-btn active" data-tab="tables"><span class="tab-ic">🗂️</span> My Tables</button>
-    <button class="tab-btn" data-tab="schema"><span class="tab-ic">🧾</span> Schema for AI</button>
-    <button class="tab-btn" data-tab="maker"><span class="tab-ic">🛠️</span> App Maker</button>
+    <button class="tab-btn active" data-tab="tables"><span class="tab-ic"><svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="15" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="15" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.8"/></svg></span> My Tables</button>
+    <button class="tab-btn" data-tab="schema"><span class="tab-ic"><svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 3h7l4 4v14a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 13h7M8.5 16.5h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span> Schema for AI</button>
+    <button class="tab-btn" data-tab="maker"><span class="tab-ic"><svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14.7 6.3a4 4 0 0 0-5.4 4.6L3 17.2V21h3.8l6.3-6.3a4 4 0 0 0 4.6-5.4l-2.6 2.6-2.1-.6-.6-2.1 2.6-2.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg></span> App Maker</button>
   </nav>
 
   <main>
@@ -395,7 +503,10 @@
       <div class="panel">
         <h2>Give this to an AI <span class="muted-note">— copy and paste it to any AI chat to get a frontend built for you</span></h2>
         <div class="copy-row">
-          <button class="primary small" id="btn-copy-schema">Copy for AI</button>
+          <button class="primary small" id="btn-copy-schema">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="1.7"/></svg>
+            Copy for AI
+          </button>
         </div>
         <pre class="code-block" id="schema-output">Create a table first to see its details here.</pre>
       </div>
@@ -409,9 +520,15 @@
           <div>
             <textarea id="paste-code" placeholder="Paste the full HTML code your AI generated here..."></textarea>
             <div style="display:flex; gap:10px; margin-top:10px; flex-wrap: wrap;">
-              <button class="primary" id="btn-run-app">▶ Run</button>
+              <button class="primary" id="btn-run-app">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 5.5v13a1 1 0 0 0 1.5.87l11-6.5a1 1 0 0 0 0-1.74l-11-6.5A1 1 0 0 0 7 5.5Z" fill="currentColor"/></svg>
+                Run
+              </button>
               <input id="save-app-name" placeholder="Name this app..." style="max-width:220px;" />
-              <button class="ghost" id="btn-upload-app">⬆️ Upload &amp; Host</button>
+              <button class="ghost" id="btn-upload-app">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 15.5V4M12 4 7.5 8.5M12 4l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 16v2.5A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5V16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                Upload &amp; Host
+              </button>
             </div>
             <p style="color:var(--muted); font-size:12px; margin:6px 0 0;">Max file size: 1 MB. Hosted files are public to anyone with the link.</p>
             <div class="saved-apps" id="hosted-apps-list"></div>
@@ -423,6 +540,8 @@
       </div>
     </section>
   </main>
+
+  <footer class="app-footer">App Maker — designed &amp; built by <strong>Sourabh Sir</strong></footer>
 </div>
 
 <script>
@@ -457,14 +576,108 @@ let activeTable = null;     // currently open table row
 let selectedSchemaTableIds = new Set();
 let seenSchemaTableIds = new Set();
 
+/* ---------------------------- Icons ---------------------------- */
+// Small inline SVG icons used for dynamically-rendered UI (tables, toasts,
+// confirm dialogs, hosted app pills, theme toggle). Purely presentational —
+// no app logic lives here.
+const ICONS = {
+  table: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="3" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="3" y="15" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="15" width="7" height="5" rx="1.5" stroke="currentColor" stroke-width="1.8"/></svg>',
+  checkCircle: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="m8 12.5 2.5 2.5L16 9.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  alertCircle: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1" fill="currentColor"/></svg>',
+  alertTriangle: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M10.6 3.9 2.9 18a1.6 1.6 0 0 0 1.4 2.4h15.4a1.6 1.6 0 0 0 1.4-2.4L13.4 3.9a1.6 1.6 0 0 0-2.8 0Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 9.5v4.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="16.8" r="1" fill="currentColor"/></svg>',
+  sun: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.3M12 19.2v2.3M4.4 4.4l1.6 1.6M18 18l1.6 1.6M2.5 12h2.3M19.2 12h2.3M4.4 19.6 6 18M18 6l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  moon: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+  close: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  trash: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0 1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  arrowUp: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 19V6M6 11l6-6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  externalLink: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 4h6v6M20 4l-9 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  copy: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="1.7"/></svg>',
+};
+
+/* ---------------------------- Theme ---------------------------- */
+
+const THEME_KEY = "app-maker-theme";
+
+function applyTheme(theme) {
+  document.documentElement.setAttribute("data-theme", theme);
+  const btn = document.getElementById("theme-toggle");
+  if (btn) btn.innerHTML = theme === "dark" ? ICONS.sun : ICONS.moon;
+  try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+}
+
+(function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+  const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  applyTheme(saved || (prefersDark ? "dark" : "light"));
+})();
+
+document.getElementById("theme-toggle").onclick = () => {
+  const current = document.documentElement.getAttribute("data-theme");
+  applyTheme(current === "dark" ? "light" : "dark");
+};
+
 /* ---------------------------- Helpers ---------------------------- */
 
+function ensureToastStack() {
+  let stack = document.getElementById("toast-stack");
+  if (!stack) {
+    stack = document.createElement("div");
+    stack.id = "toast-stack";
+    stack.className = "toast-stack";
+    document.body.appendChild(stack);
+  }
+  return stack;
+}
+
 function toast(msg, kind = "ok") {
+  const stack = ensureToastStack();
   const el = document.createElement("div");
   el.className = `toast ${kind}`;
-  el.textContent = msg;
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 3200);
+
+  const iconWrap = document.createElement("span");
+  iconWrap.className = "toast-icon";
+  iconWrap.innerHTML = kind === "err" ? ICONS.alertCircle : ICONS.checkCircle;
+
+  const text = document.createElement("span");
+  text.className = "toast-text";
+  text.textContent = msg;
+
+  el.appendChild(iconWrap);
+  el.appendChild(text);
+  stack.appendChild(el);
+
+  requestAnimationFrame(() => el.classList.add("show"));
+  setTimeout(() => {
+    el.classList.remove("show");
+    setTimeout(() => el.remove(), 250);
+  }, 3200);
+}
+
+// Custom confirmation dialog used in place of window.confirm(). Resolves
+// true/false exactly like confirm() would, so callers just `await` it.
+function customConfirm(message, opts = {}) {
+  const { title = "Please confirm", confirmText = "Delete", cancelText = "Cancel", danger = true } = opts;
+  return new Promise((resolve) => {
+    const backdrop = document.createElement("div");
+    backdrop.className = "modal-backdrop";
+    backdrop.innerHTML = `
+      <div class="modal confirm-modal">
+        <div class="confirm-icon ${danger ? "danger" : ""}">${ICONS.alertTriangle}</div>
+        <h3>${escapeHtml(title)}</h3>
+        <p class="confirm-message">${escapeHtml(message)}</p>
+        <div class="modal-actions">
+          <button class="ghost" id="confirm-cancel">${escapeHtml(cancelText)}</button>
+          <button class="${danger ? "danger" : "primary"}" id="confirm-ok">${escapeHtml(confirmText)}</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+    const cleanup = (result) => { backdrop.remove(); resolve(result); };
+    backdrop.querySelector("#confirm-cancel").onclick = () => cleanup(false);
+    backdrop.querySelector("#confirm-ok").onclick = () => cleanup(true);
+    backdrop.onclick = (e) => { if (e.target === backdrop) cleanup(false); };
+  });
 }
 
 async function callFunction(name, payload) {
@@ -569,7 +782,7 @@ function renderTablesGrid() {
     const card = document.createElement("div");
     card.className = "table-card";
     card.innerHTML = `
-      <div class="name">🗂️ ${escapeHtml(t.display_name)}</div>
+      <div class="name">${ICONS.table} ${escapeHtml(t.display_name)}</div>
       <div class="meta">${t.columns.length} column${t.columns.length === 1 ? "" : "s"}</div>
     `;
     card.onclick = () => openTable(t);
@@ -619,7 +832,7 @@ function openNewTableModal() {
     row.innerHTML = `
       <input class="col-name" placeholder="column name" value="${escapeHtml(name)}" />
       <select class="col-type">${typeOptions}</select>
-      <button class="danger remove-col" title="Remove">✕</button>
+      <button class="danger remove-col" title="Remove">${ICONS.close}</button>
     `;
     row.querySelector(".remove-col").onclick = () => row.remove();
     columnsList.appendChild(row);
@@ -646,7 +859,7 @@ function openNewTableModal() {
     msgEl.textContent = "Creating...";
     try {
       const result = await callFunction("table-manager", { action: "create_table", tableName, columns });
-      toast(`Table "${tableName}" created! 🎉`, "ok");
+      toast(`Table "${tableName}" created!`, "ok");
       if (result.note) toast(result.note, "ok");
       backdrop.remove();
       await loadTables();
@@ -662,7 +875,7 @@ function openNewTableModal() {
 async function openTable(t) {
   activeTable = t;
   document.getElementById("data-panel").classList.remove("hidden");
-  document.getElementById("data-panel-title").textContent = `🗂️ ${t.display_name}`;
+  document.getElementById("data-panel-title").innerHTML = `${ICONS.table} ${escapeHtml(t.display_name)}`;
   await refreshRows();
   document.getElementById("data-panel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -670,7 +883,8 @@ async function openTable(t) {
 document.getElementById("btn-refresh-data").onclick = () => refreshRows();
 document.getElementById("btn-delete-table").onclick = async () => {
   if (!activeTable) return;
-  if (!confirm(`Delete table "${activeTable.display_name}" and all its data? This can't be undone.`)) return;
+  const ok = await customConfirm(`Delete table "${activeTable.display_name}" and all its data? This can't be undone.`, { title: "Delete table?" });
+  if (!ok) return;
   try {
     await callFunction("table-manager", { action: "delete_table", physicalName: activeTable.physical_name });
     toast("Table deleted.", "ok");
@@ -748,7 +962,7 @@ function renderDataGrid(table, rows) {
       </tbody>
     </table>
     </div>
-    ${rows.length === 0 ? `<div class="empty-state">No rows yet — add your first one above! ⬆️</div>` : ""}
+    ${rows.length === 0 ? `<div class="empty-state">${ICONS.arrowUp} No rows yet — add your first one above!</div>` : ""}
   `;
 
   container.querySelectorAll("tr[data-id]").forEach((rowEl) => {
@@ -760,7 +974,8 @@ function renderDataGrid(table, rows) {
       toast("Saved.", "ok");
     };
     rowEl.querySelector(".delete-row").onclick = async () => {
-      if (!confirm("Delete this row?")) return;
+      const ok = await customConfirm("Delete this row?", { title: "Delete row?" });
+      if (!ok) return;
       const { error } = await sb.from(table.physical_name).delete().eq("id", id);
       if (error) return toast(error.message, "err");
       await refreshRows();
@@ -804,7 +1019,7 @@ function renderSchemaTableSelect() {
       <label class="table-card" style="display:flex; align-items:flex-start; gap:10px;">
         <input type="checkbox" class="schema-table-checkbox" data-id="${t.physical_name}" ${checked} style="width:auto; margin-top:3px;" />
         <span>
-          <div class="name">🗂️ ${escapeHtml(t.display_name)}</div>
+          <div class="name">${ICONS.table} ${escapeHtml(t.display_name)}</div>
           <div class="meta">${t.columns.length} column${t.columns.length === 1 ? "" : "s"}</div>
         </span>
       </label>
@@ -900,7 +1115,7 @@ document.getElementById("btn-copy-schema").onclick = async () => {
   const text = document.getElementById("schema-output").textContent;
   try {
     await navigator.clipboard.writeText(text);
-    toast("Copied! Paste it to your AI. 🤖", "ok");
+    toast("Copied! Paste it to your AI.", "ok");
   } catch {
     toast("Couldn't copy automatically — select the text and copy manually.", "err");
   }
@@ -967,9 +1182,9 @@ function renderHostedApps(files) {
     const pill = document.createElement("div");
     pill.className = "saved-app-pill";
     pill.innerHTML = `<span>${escapeHtml(f.display_name)}</span>
-      <button class="ghost small open-btn">Open</button>
-      <button class="ghost small copy-btn">Copy link</button>
-      <button class="danger small del-btn">✕</button>`;
+      <button class="ghost small open-btn">${ICONS.externalLink} Open</button>
+      <button class="ghost small copy-btn">${ICONS.copy} Copy link</button>
+      <button class="danger small del-btn" title="Delete">${ICONS.trash}</button>`;
     pill.querySelector(".open-btn").onclick = () => window.open(publicUrl, "_blank", "noopener");
     pill.querySelector(".copy-btn").onclick = async () => {
       try {
@@ -980,7 +1195,8 @@ function renderHostedApps(files) {
       }
     };
     pill.querySelector(".del-btn").onclick = async () => {
-      if (!confirm(`Delete hosted app "${f.display_name}"? This can't be undone.`)) return;
+      const ok = await customConfirm(`Delete hosted app "${f.display_name}"? This can't be undone.`, { title: "Delete hosted app?" });
+      if (!ok) return;
       try {
         await callFunction("file-manager", { action: "delete", id: f.id });
         toast("Deleted.", "ok");
@@ -1005,19 +1221,19 @@ document.getElementById("btn-upload-app").onclick = async () => {
   }
 
   const btn = document.getElementById("btn-upload-app");
-  const originalLabel = btn.textContent;
+  const originalLabel = btn.innerHTML;
   btn.disabled = true;
-  btn.textContent = "Uploading...";
+  btn.innerHTML = "Uploading...";
   try {
     const result = await callFunction("file-manager", { action: "upload", html: code, display_name: name });
     document.getElementById("save-app-name").value = "";
-    toast(`Hosted "${result.display_name}"! 🎉`, "ok");
+    toast(`Hosted "${result.display_name}"!`, "ok");
     await loadHostedApps();
   } catch (err) {
     toast(err.message, "err");
   } finally {
     btn.disabled = false;
-    btn.textContent = originalLabel;
+    btn.innerHTML = originalLabel;
   }
 };
 </script>
