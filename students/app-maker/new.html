@@ -598,6 +598,7 @@ const ICONS = {
   arrowUp: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 19V6M6 11l6-6 6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   externalLink: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 4h6v6M20 4l-9 9" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   copy: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="1.7"/></svg>',
+  play: '<svg class="icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M7 5.5v13a1 1 0 0 0 1.5.87l11-6.5a1 1 0 0 0 0-1.74l-11-6.5A1 1 0 0 0 7 5.5Z" fill="currentColor"/></svg>',
 };
 
 /* ---------------------------- Theme ---------------------------- */
@@ -1194,9 +1195,21 @@ function renderHostedApps(files) {
     const pill = document.createElement("div");
     pill.className = "saved-app-pill";
     pill.innerHTML = `<span>${escapeHtml(f.display_name)}</span>
+      <button class="ghost small run-btn">${ICONS.play} Run</button>
       <button class="ghost small open-btn">${ICONS.externalLink} Open</button>
       <button class="ghost small copy-btn">${ICONS.copy} Copy link</button>
       <button class="danger small del-btn" title="Delete">${ICONS.trash}</button>`;
+    pill.querySelector(".run-btn").onclick = async () => {
+      try {
+        const res = await fetch(publicUrl);
+        if (!res.ok) throw new Error(`Couldn't fetch app (${res.status})`);
+        const code = await res.text();
+        await runInFrame(code);
+        document.getElementById("app-frame").scrollIntoView({ behavior: "smooth", block: "start" });
+      } catch (err) {
+        toast(err.message, "err");
+      }
+    };
     pill.querySelector(".open-btn").onclick = () => window.open(publicUrl, "_blank", "noopener");
     pill.querySelector(".copy-btn").onclick = async () => {
       try {
